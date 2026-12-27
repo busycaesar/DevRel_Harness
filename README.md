@@ -1,21 +1,67 @@
-<!-- Remove the following content when using this template for create repo for project! -->
-This repository serves as a template for all my future project repositories. It contains the common structure, configurations, and files that I use across my projects. The purpose of this repository template is to maintain consistency and standardization across my projects. By using this template, I ensure that all my repositories follow a similar structure and setup, making it easier to manage and maintain them.
-
-While this template is primarily for personal use, contributions and suggestions for improvements are always welcome. If you have ideas for enhancing the template or making it more useful, feel free to submit a pull request or open an issue.
-<!-- XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXS -->
-
-# Project Title
+# Blog Harness
 
 ## Description
 
-## Tech Stack
-![Image Alt](https://skillicons.dev/icons?i=js,ts)
+A set of Claude Code skills, commands and tools I use to write my blogs. I write the drafts in Notion, and the harness helps me review and edit them while keeping every AI change visible.
 
-## How it looks?
+## Tech Stack
+
+- [Claude Code](https://code.claude.com/docs)
+- [Notion MCP server](https://github.com/makenotion/notion-mcp-server), to read and edit drafts
+- [Draw.io MCP server](https://github.com/jgraph/drawio-mcp), to create diagrams and open them in the Draw.io editor
 
 ## Features
 
+### Skill
+
+Claude picks this up on its own.
+
+| Skill | What it does |
+|---|---|
+| `track-changes` | Highlights the text AI adds to a draft and strikes through the text it removes |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/review` | Runs the four reviews below in order and gives one report |
+| `/review-structure` | Checks and fixes structure and flow |
+| `/review-accuracy` | Checks and fixes accuracy, and lists claims it can't verify |
+| `/review-redundancy` | Finds and removes repeated content |
+| `/review-terms-standardization` | Makes each concept use the same term throughout |
+| `/accept-changes` | Finalizes the draft by deleting struck-through text and removing highlights |
+
+The review commands fix issues without asking first, then report the changes in tables. Each command covers the whole draft unless you name a section, such as `/review intro section only`.
+
+### Typical workflow
+
+1. Write the draft in Notion.
+2. Run `/review` and check the highlighted and struck-through changes.
+3. Undo anything you don't want.
+4. Run `/accept-changes`.
+
 ## How to run the project?
 
+You need Claude Code, Node.js (for `npx`) and a Notion account.
+
+1. In the folder you write your blogs from, clone this repo as `.claude`:
+
+   ```bash
+   git clone https://github.com/busycaesar/Blog_Harness.git .claude
+   ```
+
+2. Link the MCP config, since Claude Code reads it from the project root and not from `.claude`:
+
+   ```bash
+   ln -s .claude/.mcp.json .mcp.json
+   ```
+
+3. Create an internal integration in [Notion](https://www.notion.so/profile/integrations) that can read, insert and update content. In its **Access** tab, select the page that holds your blogs.
+
+4. Set the integration's token as an environment variable named `NOTION_TOKEN`. Never commit the token.
+
+5. Start Claude Code in the blog folder and approve the two MCP servers. Run `/mcp` to check that they are connected.
+
 ## Author
+
 [Dev J. Shah](https://github.com/busycaesar)
