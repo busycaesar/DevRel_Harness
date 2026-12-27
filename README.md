@@ -51,25 +51,13 @@ The review commands fix issues without asking first, then report the changes in 
 
 ## How to run the project?
 
-You need Claude Code, Node.js (for `npx`) and a Notion account.
+Open Claude Code in the folder where you want to work on your blogs, and paste this:
 
-1. In the folder you write your blogs from, clone this repo as `.claude`:
+```txt
+Set up Blog Harness in this folder by following https://raw.githubusercontent.com/busycaesar/Blog_Harness/Master/SETUP.md
+```
 
-   ```bash
-   git clone https://github.com/busycaesar/Blog_Harness.git .claude
-   ```
-
-2. Link the MCP config, since Claude Code reads it from the project root and not from `.claude`:
-
-   ```bash
-   ln -s .claude/.mcp.json .mcp.json
-   ```
-
-3. Create an internal integration in [Notion](https://www.notion.so/profile/integrations) that can read, insert and update content. In its **Access** tab, select the page that holds your blogs.
-
-4. Set the integration's token as an environment variable named `NOTION_TOKEN`. Never commit the token.
-
-5. Start Claude Code in the blog folder and approve the two MCP servers. Run `/mcp` to check that they are connected.
+Claude does the setup and guides you through the parts only you can do, such as creating your Notion token.
 
 ## Author
 
