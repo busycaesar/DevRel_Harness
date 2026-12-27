@@ -11,7 +11,9 @@ Read each of these files, from the same `commands` folder as this one, and follo
 1. `review-structure.md`
 2. `review-accuracy.md`
 3. `review-redundancy.md`
-4. `review-terms-standardization.md`
+4. `review-style.md`
+5. `review-terms-standardization.md`
+6. `review-grammar.md`
 
 If a file is missing, tell me instead of guessing its checks.
 
