@@ -24,11 +24,13 @@ Claude picks this up on its own.
 
 | Command | What it does |
 |---|---|
-| `/review` | Runs the four reviews below in order and gives one report |
+| `/review` | Runs the six reviews below in order and gives one report |
 | `/review-structure` | Checks and fixes structure and flow |
 | `/review-accuracy` | Checks and fixes accuracy, and lists claims it can't verify |
 | `/review-redundancy` | Finds and removes repeated content |
+| `/review-style` | Checks the draft against my writing style and fixes clear mismatches |
 | `/review-terms-standardization` | Makes each concept use the same term throughout |
+| `/review-grammar` | Fixes grammar, spelling and punctuation without changing the wording or tone |
 | `/accept-changes` | Finalizes the draft by deleting struck-through text and removing highlights |
 
 The review commands fix issues without asking first, then report the changes in tables. Each command covers the whole draft unless you name a section, such as `/review intro section only`.
