@@ -7,6 +7,25 @@ description: Select and export real stills of the speaker from a video for a thu
 
 Use the requested cut or recording. If both the edit and its source are available, scan the edit first. Use the original for the same moment when it offers better quality, or search its unused footage for a better still if the request allows it. Give the timestamp for the file actually used and identify that file.
 
+## Topic folders
+
+The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+
+```text
+<videosDir>/<topic>/
+├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
+├── youtube/
+│   ├── video.mp4   the edited video for YouTube
+│   └── thumbnail.* the landscape thumbnail (any image format)
+├── shorts/
+│   └── 1/, 2/ ...  one folder per short
+│       ├── video.mp4   the reel, a summary of youtube/video.mp4
+│       └── thumbnail.* the vertical version of youtube/thumbnail
+└── work/           transcripts, specs, contact sheets and other intermediate files
+```
+
+When the person names a topic, read `videosDir` from the config and look in `<videosDir>/<topic>/`, matching folder names case-insensitively. Scan `youtube/video.mp4` first, and use the clips in `raw/` for the same moment at better quality or for unused footage. Save contact sheets and candidate stills in `work/`. The chosen still is an input for `create-thumbnail`, not the thumbnail itself, so don't write it to `youtube/thumbnail.*`.
+
 ## Choose the expression
 
 - Start with full-camera sections. Look at settled moments before speech, between sentences, after a joke, and after the sign-off. Sample several frames around each promising moment. A transcript can help find pauses.
