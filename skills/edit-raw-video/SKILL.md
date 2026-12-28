@@ -10,6 +10,27 @@ license: MIT
 
 A video supplied with this skill is the brief. Produce a verified local MP4, including any revisions needed for quality. Make the editorial decisions below without a questionnaire, A/B vote, or render confirmation. An explicit request to review a script, preview alternatives, or stop at a plan takes precedence. For a revision, use the selected cut and preserve earlier choices outside the requested change.
 
+## Find the topic folder
+
+The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+
+```text
+<videosDir>/<topic>/
+├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
+├── youtube/
+│   ├── video.mp4   the edited video for YouTube
+│   └── thumbnail.* the landscape thumbnail (any image format)
+├── shorts/
+│   └── 1/, 2/ ...  one folder per short
+│       ├── video.mp4   the reel, a summary of youtube/video.mp4
+│       └── thumbnail.* the vertical version of youtube/thumbnail
+└── work/           transcripts, specs, contact sheets and other intermediate files
+```
+
+When the person names a topic ("edit the harness video") or a file inside a topic folder, run `python3 scripts/video_project.py paths TOPIC` to get every path as JSON; `topics` lists the folders and `init TOPIC` creates the folders for a new one. Match folder names case-insensitively. If the name matches several topics or none, list the topics and ask. A video given by any other path is edited as before, into a fresh output directory.
+
+For a topic, the source is the clips in `raw/`. With one clip, edit it directly. With several, run `python3 scripts/video_project.py join-raw TOPIC`, which joins them in numeric order into `work/raw-joined.mp4` at the first clip's size and frame rate, and edit that. Keep transcripts, specs and renders in `work/`, then copy the verified MP4 to `youtube/video.mp4`. If `youtube/video.mp4` already exists, move it to `work/` with a timestamped name before replacing it. Never change anything in `raw/`.
+
 ## Start with the recording
 
 Use the attachment or named path. Keep the original and write to a fresh output directory. Default to source framing, normal playback speed, clean leveled audio, and the `smooth` style. Keep screen shares readable. Honor explicit format, protected ranges, captions, chapters, and pacing requests. Ask only if something essential is genuinely unresolved, such as which of several unrelated recordings to edit.
