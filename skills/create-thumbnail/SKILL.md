@@ -7,6 +7,25 @@ Use the exact portrait still the user passes in. A source video and an exact tim
 
 Use the following prompt as the default style. Follow the user's current overrides. Resolve bracketed inputs from the request and available media. Inspect [the approved layout](assets/style-reference.png) for spacing, typography, and glow. Use it only as a style reference. Use the current video's subject, title, and portrait.
 
+## Topic folders
+
+The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+
+```text
+<videosDir>/<topic>/
+├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
+├── youtube/
+│   ├── video.mp4   the edited video for YouTube
+│   └── thumbnail.* the landscape thumbnail (any image format)
+├── shorts/
+│   └── 1/, 2/ ...  one folder per short
+│       ├── video.mp4   the reel, a summary of youtube/video.mp4
+│       └── thumbnail.* the vertical version of youtube/thumbnail
+└── work/           transcripts, specs, contact sheets and other intermediate files
+```
+
+When the person names a topic, read `videosDir` from the config and work in `<videosDir>/<topic>/`, matching folder names case-insensitively. Save the landscape thumbnail as `youtube/thumbnail.png`. Save a Shorts cover as `shorts/N/thumbnail.png`, as the vertical version of `youtube/thumbnail.*`: reuse its portrait, title and topic image. If the person doesn't say which short, use the newest `shorts/N/` that has no thumbnail yet. Keep the transparent cutout and drafts in `work/`. Before replacing an existing thumbnail, move it to `work/` with a timestamped name.
+
 # YouTube thumbnail prompt
 
 Create a finished thumbnail for **[VIDEO TOPIC]** using **[SUPPLIED PORTRAIT STILL]** and **[RELEVANT SCREENSHOT OR VIDEO FRAME]**. Use **[SHORT TITLE]** exactly as supplied. If no title is provided, choose one or two specific words that identify the topic. Default to landscape unless I request a Short.

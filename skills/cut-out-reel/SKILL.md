@@ -23,6 +23,25 @@ Don't render before they approve the picks and the length. If they tell you to d
 
 When they ask a question, such as "how long would that be?", answer it before doing anything else.
 
+## Find the topic folder
+
+The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+
+```text
+<videosDir>/<topic>/
+├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
+├── youtube/
+│   ├── video.mp4   the edited video for YouTube
+│   └── thumbnail.* the landscape thumbnail (any image format)
+├── shorts/
+│   └── 1/, 2/ ...  one folder per short
+│       ├── video.mp4   the reel, a summary of youtube/video.mp4
+│       └── thumbnail.* the vertical version of youtube/thumbnail
+└── work/           transcripts, specs, contact sheets and other intermediate files
+```
+
+When the person names a topic or a file inside a topic folder, run `python3 scripts/video_project.py paths TOPIC` to get every path as JSON. If the name matches several topics or none, list the topics and ask. For a topic, cut the reel from `youtube/video.mp4`, not from `raw/`. If it doesn't exist yet, say so and offer to edit the raw clips first with `edit-raw-video`. Each new short goes in `nextShortDir` (`shorts/1/`, then `shorts/2/` ...). Keep the transcripts, specs and renders in `work/short-N/`, and save the verified reel as `shorts/N/video.mp4`. For a revision of an existing short, write to the same `shorts/N/` and move the old `video.mp4` to `work/short-N/` with a timestamped name first. A video given by any other path is handled as before.
+
 ## Start with the recording
 
 Use the attachment or named path. Keep the original and write to a fresh output directory. Defaults: 1080x1920, `smooth` style, burned captions, leveled audio, 1.25x speed. Honor an explicit speed (1.0 to 1.25), length, or topic.
