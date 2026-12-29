@@ -10,10 +10,6 @@
     "drawio": {
       "command": "npx",
       "args": ["-y", "@drawio/mcp"]
-    },
-    "ai-detect": {
-      "command": "npx",
-      "args": ["-y", "--package", "@houtini/ai-detect", "ai-detect-mcp"]
     }
   }
 }
