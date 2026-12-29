@@ -13,6 +13,7 @@ Instructions for Claude Code. The user asked you to set up Blog Harness in the c
 
 1. Tell the user which folder you are in, and ask them to confirm that it is where they want to work on their blogs.
 2. Check that `git`, `node` and `npx` are available. If any is missing, tell the user how to install it and stop.
+3. Check that `uv` is available. The `ai-detect` server needs it. If it is missing, ask the user whether you can install it, then install it with the official installer: `curl -LsSf https://astral.sh/uv/install.sh | sh`.
 
 ## Step 2: Get the harness
 
@@ -31,7 +32,7 @@ Claude Code reads `.mcp.json` from the blog folder, not from `.claude`.
 
 - **No `.mcp.json` in the blog folder:** run `ln -s .claude/.mcp.json .mcp.json`. On Windows without symlinks, copy the file instead.
 - **`.mcp.json` already links to `.claude/.mcp.json`:** do nothing.
-- **Any other `.mcp.json`:** ask before adding the `notion` and `drawio` servers from `.claude/.mcp.json` to it. Keep everything that is already there.
+- **Any other `.mcp.json`:** ask before adding the `notion`, `drawio` and `ai-detect` servers from `.claude/.mcp.json` to it. Keep everything that is already there.
 
 ## Step 4: Notion token
 
@@ -54,7 +55,7 @@ Confirm that these exist in the blog folder:
 
 - `.claude/commands/review.md`
 - `.claude/skills/track-changes/SKILL.md`
-- `.mcp.json`, containing the `notion` and `drawio` servers
+- `.mcp.json`, containing the `notion`, `drawio` and `ai-detect` servers
 
 If anything is missing, fix it before you continue.
 
@@ -63,8 +64,8 @@ If anything is missing, fix it before you continue.
 Tell the user to:
 
 1. Close Claude Code, open a new terminal, and start Claude Code again in the blog folder.
-2. Approve the `notion` and `drawio` servers when asked.
-3. Run `/mcp` to check that both are connected.
+2. Approve the `notion`, `drawio` and `ai-detect` servers when asked.
+3. Run `/mcp` to check that all three are connected. The first start of `ai-detect` takes about a minute while it installs PyTorch.
 
 Then tell them how to use it: open a draft by giving Claude its Notion link, run `/review`, check the marked changes, and run `/accept-changes` to finalize. The full list of commands is in `.claude/README.md`.
 
