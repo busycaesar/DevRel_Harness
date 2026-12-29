@@ -54,7 +54,7 @@ Confirm that these exist in the blog folder:
 
 - `.claude/commands/review.md`
 - `.claude/skills/track-changes/SKILL.md`
-- `.claude/skills/ai-score/scripts/detect.js`
+- `.claude/scripts/ai-score/detect.js`
 - `.mcp.json`, containing the `notion` and `drawio` servers
 
 If anything is missing, fix it before you continue.
