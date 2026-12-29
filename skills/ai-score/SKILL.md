@@ -31,6 +31,8 @@ node .claude/skills/ai-score/scripts/detect.js --file <plain-text-file> --contex
 
 Keep its score (0 to 100), label, and issue list. If Node is not available, skip this step and say so in the report.
 
+If the label is "Too short" or "Text too long", treat the script as not run.
+
 ## Step 2: Check the text against the checklist
 
 Go through the draft paragraph by paragraph. For each sentence, note which items below it hits.
