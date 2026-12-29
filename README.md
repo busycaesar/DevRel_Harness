@@ -26,7 +26,6 @@ Claude picks this up on its own.
 | Skill | What it does |
 |---|---|
 | `track-changes` | Highlights the text AI adds to a draft and strikes through the text it removes |
-| `ai-score` | Scores a draft for AI-generated writing and marks the flagged sentences in light red, without rewriting |
 
 ### Commands
 
