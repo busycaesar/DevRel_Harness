@@ -14,6 +14,7 @@ Read each of these files, from the same `commands` folder as this one, and follo
 4. `review-style.md`
 5. `review-terms-standardization.md`
 6. `review-grammar.md`
+7. `review-ai-score.md`
 
 If a file is missing, tell me instead of guessing its checks.
 

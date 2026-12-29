@@ -16,6 +16,7 @@ A set of Claude Code skills, commands and tools I use to write my blogs. I write
 - [Claude Code](https://code.claude.com/docs)
 - [Notion MCP server](https://github.com/makenotion/notion-mcp-server), to read and edit drafts
 - [Draw.io MCP server](https://github.com/jgraph/drawio-mcp), to create diagrams and open them in the Draw.io editor
+- [ai-detect MCP server](https://github.com/houtini-ai/ai-detect), to score drafts for AI-generated text locally and for free
 
 ## Features
 
@@ -31,13 +32,14 @@ Claude picks this up on its own.
 
 | Command | What it does |
 |---|---|
-| `/review` | Runs the six reviews below in order and gives one report |
+| `/review` | Runs the seven reviews below in order and gives one report |
 | `/review-structure` | Checks and fixes structure and flow |
 | `/review-accuracy` | Checks and fixes accuracy, and lists claims it can't verify |
 | `/review-redundancy` | Finds and removes repeated content |
 | `/review-style` | Checks the draft against my writing style and fixes clear mismatches |
 | `/review-terms-standardization` | Makes each concept use the same term throughout |
 | `/review-grammar` | Fixes grammar, spelling and punctuation without changing the wording or tone |
+| `/review-ai-score` | Scores the draft for AI-generated text and marks the flagged sentences in light red |
 | `/accept-changes` | Finalizes the draft by deleting struck-through text and removing highlights |
 
 The review commands fix issues without asking first, then report the changes in tables. Each command covers the whole draft unless you name a section, such as `/review intro section only`.
