@@ -16,7 +16,6 @@ A set of Claude Code skills, commands and tools I use to write my blogs. I write
 - [Claude Code](https://code.claude.com/docs)
 - [Notion MCP server](https://github.com/makenotion/notion-mcp-server), to read and edit drafts
 - [Draw.io MCP server](https://github.com/jgraph/drawio-mcp), to create diagrams and open them in the Draw.io editor
-- [ai-detect MCP server](https://github.com/houtini-ai/ai-detect), to score drafts for AI-generated text locally and for free
 
 ## Features
 
@@ -27,6 +26,7 @@ Claude picks this up on its own.
 | Skill | What it does |
 |---|---|
 | `track-changes` | Highlights the text AI adds to a draft and strikes through the text it removes |
+| `ai-score` | Scores a draft for AI-generated writing and marks the flagged sentences in light red, without rewriting |
 
 ### Commands
 
