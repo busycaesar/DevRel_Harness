@@ -20,5 +20,5 @@ Whenever you create or rename a command or skill:
 
 1. Check the name against these rules before writing any file. If the name I asked for breaks them, suggest one that fits and use it, unless I insist on mine.
 2. Make sure no other command or skill already has that name.
-3. Add it to the matching table in `README.md`.
-4. When renaming, update every reference to the old name, including `README.md`, `SETUP.md`, other commands and skills, `agents/openai.yaml` and `evals/evals.json`.
+3. Document it in its domain's page in `docs/`, such as `docs/blog.md`. For a new domain, add a page there and a row to the Features table in `README.md`.
+4. When renaming, update every reference to the old name, including `docs/`, `README.md`, `SETUP.md`, other commands and skills, `agents/openai.yaml` and `evals/evals.json`.
