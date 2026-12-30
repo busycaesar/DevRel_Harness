@@ -21,20 +21,10 @@ Set up the harness in this folder by following https://raw.githubusercontent.com
 
 Claude installs the harness and guides you through the parts only you can do, such as creating your Notion token. Requirements, MCP servers and the video folder config are in [Setup](docs/setup.md).
 
-## Documentation
-
-All usage details are in [`docs/`](docs/):
-
-- [Setup](docs/setup.md)
-- [Video](docs/video.md)
-- [Blog](docs/blog.md)
-- [Talk](docs/talk.md)
-- [Posting](docs/posting.md)
-
 ## Project structure
 
 ```text
-├── commands/     slash commands, named <domain>-<action>, such as blog-review.md
+├── commands/     slash commands, such as blog-review.md
 ├── skills/       skills, one folder each, such as video-edit/
 ├── scripts/      shared scripts, such as the AI-score detector
 ├── docs/         documentation, one page per domain
