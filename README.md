@@ -39,6 +39,7 @@ Claude picks this up on its own.
 | `/review-terms-standardization` | Makes each concept use the same term throughout |
 | `/review-grammar` | Fixes grammar, spelling and punctuation without changing the wording or tone |
 | `/review-ai-score` | Scores the draft for AI-generated text and marks the flagged sentences in light red |
+| `/fix-false-ai-detection` | Fixes parts that get flagged as AI after AI editing, by asking me questions and using my own answers |
 | `/accept-changes` | Finalizes the draft by deleting struck-through text and removing highlights |
 
 The review commands fix issues without asking first, then report the changes in tables. Each command covers the whole draft unless you name a section, such as `/review intro section only`.
@@ -48,7 +49,9 @@ The review commands fix issues without asking first, then report the changes in 
 1. Write the draft in Notion.
 2. Run `/review` and check the highlighted and struck-through changes.
 3. Undo anything you don't want.
-4. Run `/accept-changes`.
+4. Scan the draft in Pangram.
+5. If parts I wrote get flagged as AI, run `/fix-false-ai-detection` and answer the questions.
+6. Run `/accept-changes`.
 
 ## How to run the project?
 
