@@ -27,6 +27,14 @@ Fix the issues you find without waiting for my approval, then give me the report
 - No term or item appears out of nowhere. It's explained the first time it's used, unless it was explained earlier or is something readers are expected to already know.
 - Each diagram and code block sits right after the text that introduces it.
 - Each code block is introduced before it's shown and explained after it.
+- The title follows a proven format, such as "How to ...", "How ... works" or "What is ...?", and uses words people search for. Don't change the title. Suggest a new one under "Needs my input".
+- The title and headings don't start with an -ing verb, such as "Building X". List these under "Needs my input" too.
+- No step assumes something the reader hasn't been given.
+- Heading levels are in order, with H2 for main sections and H3 for subsections.
+- No long stretch of text runs without a heading.
+- Long posts have a table of contents after the Introduction.
+- Every image has alt text that describes it, not a generic word like "image" or "screenshot".
+- Images are uploaded, not linked from another site.
 
 ## Report
 
