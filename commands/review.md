@@ -1,0 +1,24 @@
+---
+description: Run all the blog draft reviews, fix the issues, and give one report
+argument-hint: [draft or section, optional]
+disable-model-invocation: true
+---
+
+Run a full review of my blog draft. Scope: $ARGUMENTS (if empty, the whole draft we are working on; if it is unclear which draft, ask). Use this scope for every review below.
+
+Read each of these files, from the same `commands` folder as this one, and follow its instructions. Finish one review, including its fixes, before starting the next, so each works on the updated draft.
+
+1. `review-structure.md`
+2. `review-accuracy.md`
+3. `review-code.md`
+4. `review-redundancy.md`
+5. `review-style.md`
+6. `review-terms-standardization.md`
+7. `review-grammar.md`
+8. `review-ai-score.md`
+
+If a file is missing, tell me instead of guessing its checks.
+
+## Report
+
+Wait until all the reviews are done, then give me one report with each review's tables under its name, in the order above. Combine the "Needs my input" tables into one at the end.
