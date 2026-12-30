@@ -78,6 +78,17 @@ Set up the harness in this folder by following https://raw.githubusercontent.com
 
 Claude does the setup and guides you through the parts only you can do, such as creating your Notion token.
 
+## Talk commands
+
+For speaking sessions. Give each one the event page link, plus anything extra such as technologies, highlights or tone.
+
+| Command | What it does |
+|---|---|
+| `/create-talk-announcement` | Writes a 4 to 5 line post announcing an upcoming talk, from the event page |
+| `/create-talk-recap` | Writes a 4 to 5 line thank-you post after the talk, with slides, recording or repo links if you have them |
+
+Both ask for the talk title, date, technologies and location if they can't find them, and use `[ORGANIZER NAME]` and `[SPONSOR NAME]` placeholders when those aren't known.
+
 ## Credits
 
 - `edit-raw-video` is based on [social-media-skills/video-editing-skill](https://github.com/social-media-skills/video-editing-skill) by Frank Heijdenrijk (MIT).
