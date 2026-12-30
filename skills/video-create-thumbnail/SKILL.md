@@ -1,9 +1,9 @@
 ---
-name: create-thumbnail
+name: video-create-thumbnail
 description: Create or revise a finished YouTube thumbnail or Shorts cover from a user-supplied portrait still. Apply a softly blurred topic image, bold white type, and a tight white glow.
 ---
 
-Use the exact portrait still the user passes in. A source video and an exact timestamp explicitly chosen by the user also identify a supplied frame. If the user asks for a new thumbnail and the portrait still is missing, ask them to provide it. Use `$pick-thumbnail-frame` only when the user separately requests frame selection. For a design revision, reuse the approved portrait unless the user supplies a replacement.
+Use the exact portrait still the user passes in. A source video and an exact timestamp explicitly chosen by the user also identify a supplied frame. If the user asks for a new thumbnail and the portrait still is missing, ask them to provide it. Use `$video-pick-frame` only when the user separately requests frame selection. For a design revision, reuse the approved portrait unless the user supplies a replacement.
 
 Use the following prompt as the default style. Follow the user's current overrides. Resolve bracketed inputs from the request and available media. Inspect [the approved layout](assets/style-reference.png) for spacing, typography, and glow. Use it only as a style reference. Use the current video's subject, title, and portrait.
 

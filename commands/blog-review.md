@@ -8,14 +8,14 @@ Run a full review of my blog draft. Scope: $ARGUMENTS (if empty, the whole draft
 
 Read each of these files, from the same `commands` folder as this one, and follow its instructions. Finish one review, including its fixes, before starting the next, so each works on the updated draft.
 
-1. `review-structure.md`
-2. `review-accuracy.md`
-3. `review-code.md`
-4. `review-redundancy.md`
-5. `review-style.md`
-6. `review-terms-standardization.md`
-7. `review-grammar.md`
-8. `review-ai-score.md`
+1. `blog-review-structure.md`
+2. `blog-review-accuracy.md`
+3. `blog-review-code.md`
+4. `blog-review-redundancy.md`
+5. `blog-review-style.md`
+6. `blog-review-terms.md`
+7. `blog-review-grammar.md`
+8. `blog-review-ai-score.md`
 
 If a file is missing, tell me instead of guessing its checks.
 

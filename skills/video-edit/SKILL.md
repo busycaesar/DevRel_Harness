@@ -1,5 +1,5 @@
 ---
-name: video-editing-skill
+name: video-edit
 description: Edit an attached talking-head recording, course lesson, or narrated demo into a finished local video. Select natural takes, follow spoken edit cues, and tighten narration while preserving meaningful screen-share actions and the full walkthrough. Use when given a video to edit or a previous cut to refine.
 metadata:
   version: 1.3.0

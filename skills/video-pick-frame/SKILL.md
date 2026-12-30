@@ -1,6 +1,6 @@
 ---
-name: pick-thumbnail-frame
-description: Select and export real stills of the speaker from a video for a thumbnail. Favor direct camera eye contact, naturally open eyes, and a relaxed closed mouth. Use for frame selection. Finished thumbnail design is handled by create-thumbnail using the supplied still.
+name: video-pick-frame
+description: Select and export real stills of the speaker from a video for a thumbnail. Favor direct camera eye contact, naturally open eyes, and a relaxed closed mouth. Use for frame selection. Finished thumbnail design is handled by video-create-thumbnail using the supplied still.
 ---
 
 # Pick a thumbnail frame
@@ -24,7 +24,7 @@ The person keeps every video in one folder, set as `videosDir` in `~/.config/vid
 └── work/           transcripts, specs, contact sheets and other intermediate files
 ```
 
-When the person names a topic, read `videosDir` from the config and look in `<videosDir>/<topic>/`, matching folder names case-insensitively. Scan `youtube/video.mp4` first, and use the clips in `raw/` for the same moment at better quality or for unused footage. Save contact sheets and candidate stills in `work/`. The chosen still is an input for `create-thumbnail`, not the thumbnail itself, so don't write it to `youtube/thumbnail.*`.
+When the person names a topic, read `videosDir` from the config and look in `<videosDir>/<topic>/`, matching folder names case-insensitively. Scan `youtube/video.mp4` first, and use the clips in `raw/` for the same moment at better quality or for unused footage. Save contact sheets and candidate stills in `work/`. The chosen still is an input for `video-create-thumbnail`, not the thumbnail itself, so don't write it to `youtube/thumbnail.*`.
 
 ## Choose the expression
 

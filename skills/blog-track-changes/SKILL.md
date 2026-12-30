@@ -1,5 +1,5 @@
 ---
-name: track-changes
+name: blog-track-changes
 description: Marks every edit made to the user's blog draft so they can see what changed - highlights added text and strikes through removed text. Use whenever adding, removing, rewriting, fixing, shortening, or rephrasing anything in a blog draft, including small grammar or typo fixes, even if the user does not ask for changes to be tracked.
 ---
 

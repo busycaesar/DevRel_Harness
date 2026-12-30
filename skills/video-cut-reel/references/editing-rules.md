@@ -1,6 +1,6 @@
 # Editing rules
 
-What `scripts/cut_reel.py` does and why. It is the `edit-raw-video` renderer with reel output;
+What `scripts/cut_reel.py` does and why. It is the `video-edit` renderer with reel output;
 the reel-specific behaviour comes first, then the shared rules.
 
 ## Reel output

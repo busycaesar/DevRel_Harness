@@ -10,7 +10,7 @@ You ask, I answer, and you put my answers in the draft. Never write the new text
 
 ## Step 1: Find what to replace
 
-Ask me for the flagged parts from Pangram, unless I already gave them. A pasted list, a screenshot or the section names all work. Do not use `/review-ai-score` for this, since its score does not match Pangram.
+Ask me for the flagged parts from Pangram, unless I already gave them. A pasted list, a screenshot or the section names all work. Do not use `/blog-review-ai-score` for this, since its score does not match Pangram.
 
 Group the flagged sentences by the point they make, and start with the groups that have the most flagged words. Skip code, YAML, headings and captions.
 
@@ -26,7 +26,7 @@ Group the flagged sentences by the point they make, and start with the groups th
 
 Fact check every answer before it goes in the draft. Do not assume I am right because I wrote it, or that the draft is right because it was there first.
 
-- **Every claim:** check it using the checklist in `review-accuracy.md`, from the same `commands` folder as this one. Use only its checklist, not its report. If the file is missing, tell me.
+- **Every claim:** check it using the checklist in `blog-review-accuracy.md`, from the same `commands` folder as this one. Use only its checklist, not its report. If the file is missing, tell me.
 - **Features:** if I say a product has or does not have a feature, find the docs page that says so. If the docs do not mention it, treat the claim as unverified, even if it sounds likely.
 - **Wrong claim:** tell me what is wrong and share the source, then ask me to reword it. If it is only a wrong name, number or a few words, fix it yourself and list it in the report.
 - **Unverified claim:** ask me if I tested it. If I did not, add a reviewer note to the draft.
@@ -42,7 +42,7 @@ Go to Step 4 only when every claim is verified, reworded or has a reviewer note.
 - Use the same terms as the rest of the draft.
 - Keep the links, inline code and reviewer notes from the old text.
 - If the text needs a linking sentence, ask me for it. If you have to add one, keep it under 8 words and list it in the report.
-- Follow the `track-changes` skill: strike through the old text and highlight mine.
+- Follow the `blog-track-changes` skill: strike through the old text and highlight mine.
 
 ## Step 5: Check again
 

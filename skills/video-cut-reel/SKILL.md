@@ -1,5 +1,5 @@
 ---
-name: cut-out-reel
+name: video-cut-reel
 description: Cut a captioned vertical 9:16 reel out of a longer talking-head recording, lesson, or narrated screen demo. Shows the person the full script with timings, lets them pick what stays, reports the length before rendering, stacks the face cam over the screen, and re-transcribes the finished reel to check that it makes sense. Aims for under one minute at up to 1.25x. Use when asked for a reel, short, or TikTok/Instagram/YouTube Shorts cut from a video, or to revise a previous reel.
 metadata:
   version: 3.1.0
@@ -8,7 +8,7 @@ license: MIT
 
 # Cut out reel
 
-Turn a longer video into a vertical reel that makes sense to someone who never saw the original. Use the same editing rules as `edit-raw-video`. Aim for **under 60 seconds**, unless the person accepts a longer one.
+Turn a longer video into a vertical reel that makes sense to someone who never saw the original. Use the same editing rules as `video-edit`. Aim for **under 60 seconds**, unless the person accepts a longer one.
 
 **The person decides what the reel says. You handle the cutting, framing, captions, and checks.** Work in this order:
 
@@ -40,7 +40,7 @@ The person keeps every video in one folder, set as `videosDir` in `~/.config/vid
 └── work/           transcripts, specs, contact sheets and other intermediate files
 ```
 
-When the person names a topic or a file inside a topic folder, run `python3 scripts/video_project.py paths TOPIC` to get every path as JSON. If the name matches several topics or none, list the topics and ask. For a topic, cut the reel from `youtube/video.mp4`, not from `raw/`. If it doesn't exist yet, say so and offer to edit the raw clips first with `edit-raw-video`. Each new short goes in `nextShortDir` (`shorts/1/`, then `shorts/2/` ...). Keep the transcripts, specs and renders in `work/short-N/`, and save the verified reel as `shorts/N/video.mp4`. For a revision of an existing short, write to the same `shorts/N/` and move the old `video.mp4` to `work/short-N/` with a timestamped name first. A video given by any other path is handled as before.
+When the person names a topic or a file inside a topic folder, run `python3 scripts/video_project.py paths TOPIC` to get every path as JSON. If the name matches several topics or none, list the topics and ask. For a topic, cut the reel from `youtube/video.mp4`, not from `raw/`. If it doesn't exist yet, say so and offer to edit the raw clips first with `video-edit`. Each new short goes in `nextShortDir` (`shorts/1/`, then `shorts/2/` ...). Keep the transcripts, specs and renders in `work/short-N/`, and save the verified reel as `shorts/N/video.mp4`. For a revision of an existing short, write to the same `shorts/N/` and move the old `video.mp4` to `work/short-N/` with a timestamped name first. A video given by any other path is handled as before.
 
 ## Start with the recording
 
@@ -135,7 +135,7 @@ If a word makes no sense in context, such as "contributions to sub", check it wi
 
 ## Choose what the viewer hears
 
-Apply the same rules as `edit-raw-video`:
+Apply the same rules as `video-edit`:
 
 - **Let them finish every word.** Never end a clip, or start an `exact_cut`, before the speaker's last word has finished sounding. Never start a clip after the first sound of its first word. Transcribers end words 50 to 200 ms early, most of all on long vowels and soft endings ("Toronto", "windows", "monitors", "warmer"), so a range end or cut start copied from the transcript can clip the word. The renderer extends clip ends to the quiet, but `ranges`, `exact_cut` and `keep` are taken as given. Before choosing such a time, look at the audio (`check_edges.py`'s loudness strip, `probe_words.py`) and put it where the sound has stopped. When you move a time, set that word's `end` (or `start`) in `transcript.json` to match, and keep the words sorted by start time, so the captions follow.
 - **Spoken edit cues.** Remove "cut", "cut the clip for…" and other remarks to the editor, plus the material they target.
@@ -161,7 +161,7 @@ Write `reel.json` with an absolute `video` path and the ranges from `ranges.json
 - `caption_breaks`: source times where a new caption must start, such as right after a section intro.
 - `caption_joins`: source times of a jump inside one sentence, where the caption shouldn't break or capitalize.
 
-`cut`, `exact_cut`, `keep`, `replace`, `fillers`, `retakes`, and `stutters` work exactly as in `edit-raw-video`. Keep `keep` ranges inside `ranges`.
+`cut`, `exact_cut`, `keep`, `replace`, `fillers`, `retakes`, and `stutters` work exactly as in `video-edit`. Keep `keep` ranges inside `ranges`.
 
 ```bash
 python3 scripts/cut_reel.py SPEC --transcript WORK/transcript.json --out REEL
@@ -214,7 +214,7 @@ The reel can't be sharper than its source. If they ask about quality, check the 
 Only when asked:
 
 - **Title:** put the hashtags in the title and keep the whole thing within YouTube's 100 characters. Count them with a tool. Name only topics that are in the reel.
-- **Vertical cover:** use the `create-thumbnail` skill's 1080x1920 layout, and reuse the portrait from the approved landscape thumbnail.
+- **Vertical cover:** use the `video-create-thumbnail` skill's 1080x1920 layout, and reuse the portrait from the approved landscape thumbnail.
 - **Publishing:** confirm the account, post, and visibility first.
 
 See [editing rules](references/editing-rules.md) for pause, filler, audio, framing, and caption behaviour.

@@ -99,7 +99,7 @@ A paragraph with 3 or 4 points is **smooth**. Code blocks, YAML intros of one se
 
 ## Step 4: Mark the draft
 
-Add a light red background to every sentence labelled AI or Likely AI. Do not mark headings or code. Do not add, remove or reword any text. This is a mark only, so the track-changes rules do not apply to it.
+Add a light red background to every sentence labelled AI or Likely AI. Do not mark headings or code. Do not add, remove or reword any text. This is a mark only, so the blog-track-changes rules do not apply to it.
 
 ## Report
 

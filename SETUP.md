@@ -52,8 +52,8 @@ Tell them the token is stored as plain text in that file, so they should never c
 
 Confirm that these exist in the blog folder:
 
-- `.claude/commands/review.md`
-- `.claude/skills/track-changes/SKILL.md`
+- `.claude/commands/blog-review.md`
+- `.claude/skills/blog-track-changes/SKILL.md`
 - `.claude/scripts/ai-score/detect.js`
 - `.mcp.json`, containing the `notion` and `drawio` servers
 
@@ -69,6 +69,6 @@ Tell the user to:
 
 The `buffer` server, for posting to social media through Buffer, is optional. It reads `BUFFER_API_KEY` from a `.env` file in the blog folder, so they can skip it or decline it when asked.
 
-Then tell them how to use it: open a draft by giving Claude its Notion link, run `/review`, check the marked changes, and run `/accept-changes` to finalize. The full list of commands is in `.claude/README.md`.
+Then tell them how to use it: open a draft by giving Claude its Notion link, run `/blog-review`, check the marked changes, and run `/blog-accept-changes` to finalize. The full list of commands is in `.claude/README.md`.
 
-One thing to mention: the review commands check for the author's own writing style. To use their own, they can edit `.claude/commands/review-style.md`.
+One thing to mention: the review commands check for the author's own writing style. To use their own, they can edit `.claude/commands/blog-review-style.md`.
