@@ -42,6 +42,10 @@ Claude picks this up on its own.
 | `/review-ai-score` | Scores the draft for AI-generated text and marks the flagged sentences in light red |
 | `/fix-false-ai-detection` | Fixes parts that get flagged as AI after AI editing, by asking me questions, fact checking my answers and using my own words |
 | `/accept-changes` | Finalizes the draft by deleting struck-through text and removing highlights |
+| `/create-title` | Suggests 5 titles and a closing question for the readers |
+| `/create-banner` | Writes an image prompt for the blog banner |
+| `/create-carousel` | Turns the blog into Instagram carousel slides |
+| `/create-announcement` | Writes the LinkedIn and X posts that announce the blog |
 
 The review commands fix issues without asking first, then report the changes in tables. Each command covers the whole draft unless you name a section, such as `/review intro section only`.
 
@@ -53,6 +57,7 @@ The review commands fix issues without asking first, then report the changes in 
 4. Scan the draft in Pangram.
 5. If parts I wrote get flagged as AI, run `/fix-false-ai-detection` and answer the questions.
 6. Run `/accept-changes`.
+7. Run `/create-title`, `/create-banner`, `/create-carousel` and `/create-announcement` to publish and share it.
 
 ## How to run the project?
 
