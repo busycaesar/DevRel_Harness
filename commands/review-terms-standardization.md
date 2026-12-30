@@ -36,7 +36,7 @@ Fix the issues you find without waiting for my approval, then give me the report
 
 ### Phase 4: Report
 
-- Give a table with columns for "Term to use" and "Replaced."
+- Give a table with columns for "Term to use", "Replaced" and "Reason."
 - List the exceptions, each with its reason.
 
 ### Phase 5: Re-check
@@ -47,6 +47,6 @@ Fix the issues you find without waiting for my approval, then give me the report
 
 Report only in tables, with a few words per cell. Skip empty tables, checks that passed, and any intro, summary or closing text.
 
-- **Fixed:** Term to use | Replaced
+- **Fixed:** Term to use | Replaced | Reason
 - **Exceptions:** Exception | Reason
 - **Needs my input:** Location | Issue | Question. Include anything you couldn't fix without me.
