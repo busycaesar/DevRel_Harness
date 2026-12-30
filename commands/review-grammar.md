@@ -23,6 +23,9 @@ Fix the issues you find without waiting for my approval, then give me the report
   - Real words used by mistake: "talking the value" becomes "taking the value".
   - A question mark on a title that isn't a question.
   - Several sentences in a row that start with a linking word, such as "Moreover" or "Further".
+- No sentence can be read in two ways. If the meaning isn't clear, ask me instead of guessing.
+- Sentences use active voice where it reads naturally.
+- "For example" is used instead of "e.g.", and "and so on" instead of "etc."
 - "Following is" and "Following are" are left as they are. They are part of my style.
 - Only errors are fixed. My wording, tone and casual style stay as they are.
 - Code, commands, quotes and product names are left unchanged.

@@ -31,9 +31,10 @@ Claude picks this up on its own.
 
 | Command | What it does |
 |---|---|
-| `/review` | Runs the seven reviews below in order and gives one report |
+| `/review` | Runs the eight reviews below in order and gives one report |
 | `/review-structure` | Checks and fixes structure and flow |
 | `/review-accuracy` | Checks and fixes accuracy, and lists claims it can't verify |
+| `/review-code` | Checks and fixes code blocks, and lists fixes that could change what the code does |
 | `/review-redundancy` | Finds and removes repeated content |
 | `/review-style` | Checks the draft against my writing style and fixes clear mismatches |
 | `/review-terms-standardization` | Makes each concept use the same term throughout |

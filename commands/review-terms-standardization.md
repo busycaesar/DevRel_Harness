@@ -31,6 +31,8 @@ Fix the issues you find without waiting for my approval, then give me the report
 - Keep capitalization consistent.
 - Make sure no term is used before it's introduced.
 - Change only the term and keep the rest of the wording.
+- Replace a vague word with the correct technical term, only when it's more precise. Give the reason in the report.
+- Format the same thing the same way everywhere, such as a file name always in inline code.
 
 ### Phase 4: Report
 
