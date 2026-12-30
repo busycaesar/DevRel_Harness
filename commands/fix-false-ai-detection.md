@@ -22,11 +22,19 @@ Group the flagged sentences by the point they make, and start with the groups th
 - Do not show me the current text, suggest an answer, or use its wording in the question. I will copy it without noticing.
 - Tell me rough answers are fine, with typos, in 1 to 3 sentences, the way I would explain it to a coworker.
 
-## Step 3: Check my answers
+## Step 3: Fact check my answers
 
-- **Conflicts:** if an answer disagrees with the draft, do not assume the draft is right. Check the official docs, then fix every place in the draft that is wrong.
+Fact check every answer before it goes in the draft. Do not assume I am right because I wrote it, or that the draft is right because it was there first.
+
+- **Every claim:** check it using the checklist in `review-accuracy.md`, from the same `commands` folder as this one. Use only its checklist, not its report. If the file is missing, tell me.
+- **Features:** if I say a product has or does not have a feature, find the docs page that says so. If the docs do not mention it, treat the claim as unverified, even if it sounds likely.
+- **Wrong claim:** tell me what is wrong and share the source, then ask me to reword it. If it is only a wrong name, number or a few words, fix it yourself and list it in the report.
+- **Unverified claim:** ask me if I tested it. If I did not, add a reviewer note to the draft.
+- **Conflicts:** if my answer is right and the draft is wrong, fix every place in the draft that repeats the wrong claim.
 - **Missing facts:** if an answer leaves out something the reader needs, ask me one short follow-up question.
-- **"I don't know":** look it up. If the docs do not say, add a reviewer note to the draft instead of guessing.
+- **"I don't know":** look it up and share the fact and its source, then ask me to put it in my own words. If the docs do not say, add a reviewer note to the draft instead of guessing.
+
+Go to Step 4 only when every claim is verified, reworded or has a reviewer note.
 
 ## Step 4: Put my answers in the draft
 
@@ -45,6 +53,7 @@ Ask me to scan the draft in Pangram again, without the struck-through text, and 
 Report only in tables, with a few words per cell. Skip empty tables and any intro, summary or closing text.
 
 - **Replaced:** Location | Question I answered
+- **Fact check:** Claim | Result (correct, fixed, unverified) | Source
 - **Changed in my answers:** Location | My words | Changed to | Why. List only factual fixes and text you added, not typos.
 - **Fixed elsewhere:** Location | What was wrong | Change
 - **Needs my input:** Location | Issue | Question
