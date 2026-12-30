@@ -18,7 +18,7 @@ Instructions for Claude Code. The user asked you to set up Blog Harness in the c
 
 The repo must end up in a folder named `.claude` inside the blog folder.
 
-- **No `.claude` folder:** run `git clone https://github.com/busycaesar/Video_Editing_Skill.git .claude`.
+- **No `.claude` folder:** run `git clone https://github.com/busycaesar/Video_Harness.git .claude`.
 - **`.claude` contains only `settings.local.json`:** Claude Code created it. Clone the repo into `.claude-new`, move `settings.local.json` into it, remove the empty `.claude` folder, then rename `.claude-new` to `.claude`.
 - **`.claude` is already this repo:** do not clone again. Continue with Step 3.
 - **`.claude` contains anything else:** stop, list what is in it, and ask the user what to do.
