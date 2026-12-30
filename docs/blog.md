@@ -65,4 +65,4 @@ The reviews fix issues without asking first, then report the changes in tables. 
 | `/blog-create-carousel` | Turns the blog into Instagram carousel slides |
 | `/blog-create-announcement` | Writes the LinkedIn and X posts that announce the blog, counting the X post's characters |
 
-To post them, see [Posting](posting.md).
+To post them, see [Social](social.md).

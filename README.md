@@ -9,7 +9,7 @@ Claude Code skills and commands for developer relations work: editing videos, wr
 | **Video** | Edits raw recordings into finished videos, cuts captioned vertical reels, picks thumbnail frames and designs thumbnails, all locally with Python and ffmpeg | [Video](docs/video.md) |
 | **Blog** | Reviews and edits Notion drafts with every AI change visible, scores them for AI-generated text, and writes titles, banners, carousels and announcement posts | [Blog](docs/blog.md) |
 | **Talk** | Writes announcement and thank-you recap posts for speaking sessions, from the event page | [Talk](docs/talk.md) |
-| **Posting** | Publishes to Instagram, YouTube, LinkedIn and more through Buffer | [Posting](docs/posting.md) |
+| **Social** | Publishes to Instagram, YouTube, LinkedIn and more through Buffer, and finds the right accounts to mention | [Social](docs/social.md) |
 
 ## Getting started
 

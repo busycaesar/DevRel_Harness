@@ -43,4 +43,4 @@ Each post:
 
 Under the post, each command lists any placeholder still left. The announcement also lists each fact it took from the event page, so you can check them.
 
-To post them, see [Posting](posting.md).
+To post them, see [Social](social.md).

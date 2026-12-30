@@ -4,7 +4,7 @@
 
 Every command and skill name follows `<domain>-<action>[-<object>]`, in lowercase kebab-case.
 
-- **Domain** is what the work is for: `blog`, `video` or `talk`. For a new kind of work, add a new one-word domain, and list it here.
+- **Domain** is what the work is for: `blog`, `video`, `talk` or `social`. For a new kind of work, add a new one-word domain, and list it here.
 - **Action** is a verb, from this set: `create`, `review`, `fix`, `accept`, `edit`, `cut`, `pick`, `track`. Reuse one of these before adding a new verb, and list any new verb here.
 - **Object** is optional, and says what the action works on, such as `title`, `reel` or `grammar`.
 - Keep the whole name to four words or fewer.

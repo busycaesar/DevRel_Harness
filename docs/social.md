@@ -1,0 +1,66 @@
+# Social
+
+Commands and tools for posting to social media.
+
+| Command | What it does |
+|---|---|
+| `/social-create-post` | Posts photos, videos and a caption to your accounts through Buffer, with the right accounts mentioned and tagged |
+| `/social-pick-mentions` | Identifies the names in a caption that could be @mentions |
+
+## Create a post
+
+Give it the media, the caption, or both:
+
+```txt
+/social-create-post ~/Downloads/banner.jpg I am speaking at DeveloperWeek 2027 ...
+/social-create-post ~/Videos/OBS/harness/shorts/1/video.mp4 Instagram only, queue
+```
+
+It:
+
+1. Checks each file's type, size and dimensions.
+2. Runs `/social-pick-mentions` on the caption, and you finalize which names to tag.
+3. Picks every connected account the post fits, unless you name platforms. Instagram needs a photo or video, YouTube needs exactly one video, and LinkedIn takes anything, including a caption alone.
+4. Looks up each name's account on each of those platforms, confirmed from the official website or the profile. It never guesses one.
+5. Prepares each post:
+   - **Caption:** puts the handles in, adds "(link in bio)" for Instagram links, and suggests a YouTube title.
+   - **Instagram tags:** tags every confirmed account on the photo, and adds collaborators only when you mark them.
+   - **Media:** fits it to each platform without cropping, and writes alt text.
+6. Shows you the accounts it found, the platforms it skipped, and a preview of each post, and waits for your OK.
+7. Posts right away, unless you say "queue", "next slot" or a date and time.
+8. Confirms each post went out and gives you the links.
+
+LinkedIn mentions only link properly when the page's LinkedIn ID can be found. When it can't, the post uses a plain `@Name`, and you're reminded to turn it into a real mention in LinkedIn.
+
+## Identify mentions
+
+Give it the caption:
+
+```txt
+/social-pick-mentions I am speaking at DeveloperWeek 2027 ... Huge thanks to the organizers at DeveloperNetwork ...
+```
+
+It picks out the events, organizers, companies, products, people and venues that could have their own account. In the example above, that's DeveloperWeek and DeveloperNetwork, plus Gemma, Keras and Google Colab. It skips cities, generic words and existing @mentions.
+
+You get a table of each name as written, its type and why it's worth mentioning, with the strongest candidates marked. It only identifies them. It doesn't look up handles, change the caption or post anything.
+
+## Post through Buffer
+
+With the Buffer MCP server connected (see [Setup](setup.md#mcp-servers)), Claude can publish to the channels connected to your Buffer account, such as Instagram, YouTube and LinkedIn. Use `/social-create-post`, or ask in plain words, such as "post this banner on Instagram with this caption: ...". When you ask in plain words, posts go into your Buffer queue unless you ask to post now.
+
+Everything is set when the post is created: the caption, photo tags, collaborators and mentions. A queued post can still be edited or deleted. Once it's published, it can't be changed or unsent, so ask to see it first if you want to check it.
+
+## What each platform supports
+
+| | Instagram | YouTube | LinkedIn |
+|---|---|---|---|
+| Post types | Photo or carousel post, reel, story | Short (vertical, 3 min or less), regular video (up to 15 min) | Text, image, video, PDF document, link preview card |
+| Tagging | Photo tags, up to 5 collaborators, `@handle` mentions in the caption | `@handle` mentions in the description | Linked mentions of people and pages |
+| Extras | Location, reel music, link sticker on stories, first comment (paid) | Title, category, privacy, notify subscribers, made for kids | First comment (paid) |
+
+## Limits
+
+- **Instagram:** links in captions aren't clickable, so point to your bio instead. A single video posts as a reel.
+- **YouTube:** videos only, not images or community posts.
+- **@mentions:** Instagram links a `@handle` in the caption when the account exists. Handles often differ between X, LinkedIn and Instagram, so `/social-create-post` looks each one up on every platform.
+- **Not possible through Buffer:** editing or deleting a published post, changing a bio or profile link, replying to comments or DMs, and resharing a post to your story. Do those in the app.
