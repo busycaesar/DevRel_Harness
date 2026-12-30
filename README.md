@@ -1,6 +1,22 @@
-# Video and Blog Harness
+# DevRel Harness
 
-Claude Code skills, commands and tools I use to make my videos and write my blogs. The video skills run locally with Python and ffmpeg. The blog harness reviews and edits drafts in Notion while keeping every AI change visible.
+Claude Code skills and commands I use for developer relations work: editing videos, writing blogs, announcing talks and posting to social media. The video skills run locally with Python and ffmpeg.
+
+## Setup
+
+Open Claude Code in the folder where you want to work, and paste this:
+
+```txt
+Set up the harness in this folder by following https://raw.githubusercontent.com/busycaesar/DevRel_Harness/Master/SETUP.md
+```
+
+Claude clones the harness as the folder's `.claude` directory and guides you through the parts only you can do, such as creating your Notion token.
+
+It connects these MCP servers:
+
+- [Notion](https://github.com/makenotion/notion-mcp-server), to read and edit blog drafts. Needs `NOTION_TOKEN`.
+- [Draw.io](https://github.com/jgraph/drawio-mcp), to create diagrams.
+- [Buffer](https://buffer.com), to post to Instagram, YouTube, LinkedIn and other channels. Optional. It needs `BUFFER_API_KEY` in a `.env` file in the folder.
 
 ## Video skills
 
@@ -30,9 +46,9 @@ Then ask by topic, e.g. "edit the harness video" or "make a short for desk-setup
 - "Use $video-create-thumbnail to design a thumbnail using the portrait frame I attached"
 - "Make a reel from walkthrough.mp4"
 
-## Blog harness
+## Blog commands
 
-I write the drafts in Notion. The harness uses the [Notion MCP server](https://github.com/makenotion/notion-mcp-server) to read and edit them, and the [Draw.io MCP server](https://github.com/jgraph/drawio-mcp) to create diagrams.
+I write the drafts in Notion. The harness reviews and edits them while keeping every AI change visible.
 
 | Skill | What it does |
 |---|---|
@@ -68,16 +84,6 @@ The review commands fix issues without asking first, then report the changes in 
 6. Run `/blog-accept-changes`.
 7. Run `/blog-create-title`, `/blog-create-banner`, `/blog-create-carousel` and `/blog-create-announcement` to publish and share it.
 
-### Setup
-
-Open Claude Code in the folder where you want to work on your blogs, and paste this:
-
-```txt
-Set up the harness in this folder by following https://raw.githubusercontent.com/busycaesar/DevRel_Harness/Master/SETUP.md
-```
-
-Claude does the setup and guides you through the parts only you can do, such as creating your Notion token.
-
 ## Talk commands
 
 For speaking sessions. Give each one the event page link, plus anything extra such as technologies, highlights or tone.
@@ -88,6 +94,14 @@ For speaking sessions. Give each one the event page link, plus anything extra su
 | `/talk-create-recap` | Writes a 4 to 5 line thank-you post after the talk, with slides, recording or repo links if you have them |
 
 Both ask for the talk title, date, technologies and location if they can't find them, and use `[ORGANIZER NAME]` and `[SPONSOR NAME]` placeholders when those aren't known.
+
+## Posting
+
+With the Buffer server connected, ask in plain words, e.g. "post this banner on Instagram with this caption". Posts go into your Buffer queue unless you ask to post now, and once one is sent it can't be unsent, so ask to see it first if you want to check it.
+
+## Naming
+
+Every command and skill is named `<domain>-<action>[-<object>]`, such as `blog-review-grammar` or `video-cut-reel`. The full rules are in [`AGENTS.md`](AGENTS.md), which Claude Code and Codex read before creating or renaming one.
 
 ## Credits
 
