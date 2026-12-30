@@ -73,7 +73,7 @@ The review commands fix issues without asking first, then report the changes in 
 Open Claude Code in the folder where you want to work on your blogs, and paste this:
 
 ```txt
-Set up the harness in this folder by following https://raw.githubusercontent.com/busycaesar/Video_Harness/Master/SETUP.md
+Set up the harness in this folder by following https://raw.githubusercontent.com/busycaesar/DevRel_Harness/Master/SETUP.md
 ```
 
 Claude does the setup and guides you through the parts only you can do, such as creating your Notion token.
