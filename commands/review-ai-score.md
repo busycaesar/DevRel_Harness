@@ -79,11 +79,23 @@ Go through the draft paragraph by paragraph. For each sentence, note which items
 - An opinion stated plainly, or an admitted limit or mistake.
 - Uneven sentence lengths, with short and long sentences mixed.
 
+## Step 2b: Smoothness check
+
+Trained detectors like Pangram flag text that is too smooth, even when it has no AI phrases. Rate each paragraph on these four points, one point each:
+
+- **Even pacing:** the sentences are about the same length. Work it out: the standard deviation of sentence lengths in words, divided by their mean. Below 0.35 counts as even.
+- **Perfectly polished:** every sentence is complete and tidy, with no rough edges, asides, or informal wording.
+- **Predictable flow:** each sentence follows in the most obvious way from the one before, like a textbook explanation.
+- **Nothing specific:** the paragraph explains in general terms, with no file names, commands, versions, numbers, results, or personal experience from my setup.
+
+A paragraph with 3 or 4 points is **smooth**. Code blocks, YAML intros of one sentence, and list items with fewer than 12 words are skipped.
+
 ## Step 3: Score
 
-1. **Sentence label:** a sentence with weight 3 or more is **AI**, weight 2 is **Likely AI**, and below 2 is **Human**. Subtract 1 for each human signal in the sentence.
+1. **Sentence label:** a sentence with weight 3 or more is **AI**, weight 2 is **Likely AI**, and below 2 is **Human**. Subtract 1 for each human signal in the sentence. In a smooth paragraph, label every Human sentence as **Likely AI** unless it has a human signal.
 2. **Checklist score:** the share of words in sentences labelled AI or Likely AI, as a percentage.
-3. **Final score:** if the detector script ran, the average of its score and the checklist score. Otherwise, the checklist score alone.
+3. **Smoothness score:** the share of words in smooth paragraphs, as a percentage.
+4. **Final score:** the average of the detector script score, the checklist score and the smoothness score. If the detector script did not run, the average of the other two.
 
 ## Step 4: Mark the draft
 
@@ -93,5 +105,5 @@ Add a light red background to every sentence labelled AI or Likely AI. Do not ma
 
 Report only in tables, with a few words per cell. Skip empty tables and any intro, summary or closing text.
 
-- **Score:** Source | Score. Rows: Detector script, Checklist, Final.
-- **Flagged:** Location | Start of sentence | Label | Signals
+- **Score:** Source | Score. Rows: Detector script, Checklist, Smoothness, Final.
+- **Flagged:** Location | Start of sentence | Label | Signals (write "smooth paragraph" when that is the reason)
