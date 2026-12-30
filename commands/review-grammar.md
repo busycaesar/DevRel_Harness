@@ -27,7 +27,7 @@ Fix the issues you find without waiting for my approval, then give me the report
 - Sentences use active voice where it reads naturally.
 - "For example" is used instead of "e.g.", and "and so on" instead of "etc."
 - "Following is" and "Following are" are left as they are. They are part of my style.
-- Only errors are fixed. My wording, tone and casual style stay as they are.
+- Apart from the checks above, only errors are fixed. My wording, tone and casual style stay as they are.
 - Code, commands, quotes and product names are left unchanged.
 
 ## Report

@@ -37,6 +37,6 @@ Blog link: $ARGUMENTS. If it is empty, keep `[LINK]` as a placeholder.
 - Hard limit: 280 characters INCLUDING the link placeholder AND hashtags — everything counts
 - 2–3 hashtags specific to the blog's topic, carried over from Post 1
 - Must end with: "[LINK]"
-- After writing it, count the characters with a shell command, not by eye. If it exceeds 280, trim the hook — never drop the link or hashtags.
+- After writing it, count the characters with a shell command, not by eye. Count the link or `[LINK]` as 23 characters, since X counts every link that way. If it exceeds 280, trim the hook — never drop the link or hashtags.
 
 Give me each post in its own code block, with the character count under Post 2.
