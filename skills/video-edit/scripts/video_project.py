@@ -17,6 +17,8 @@ Usage:
   python3 video_project.py init TOPIC              create the folders for TOPIC
   python3 video_project.py join-raw TOPIC          join the raw clips in order into the shared video,
                                                    and print its path (one clip: print the clip)
+
+TOPIC is a topic's name, or "." for the topic folder you are in (or in a subfolder of).
 """
 
 from __future__ import annotations
@@ -86,7 +88,22 @@ def find_file(folder: Path, pattern: str) -> str | None:
     return None
 
 
+def current_topic() -> Path:
+    """The topic folder that holds the current folder: directly under the root, or, for a topic kept
+    elsewhere, the nearest folder with a raw clips folder."""
+    here, root = Path.cwd().resolve(), root_dir().resolve()
+    if root in here.parents:
+        return root / here.relative_to(root).parts[0]
+    raw = structure()["folders"]["raw"]["path"]
+    for folder in (here, *here.parents):
+        if folder != root and child(folder, raw).is_dir():
+            return folder
+    sys.exit(f"Not in a topic folder: {here}. Start in a folder of {root}, or give the topic's name.")
+
+
 def topic_dir(name: str) -> Path:
+    if name == ".":
+        return current_topic()
     root = root_dir()
     direct = child(root, name)
     if direct.is_dir():

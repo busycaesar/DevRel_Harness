@@ -8,7 +8,7 @@ license: MIT
 
 Turn a video into the transcript and table that every later step reads. This step makes no decisions: no sections, no roles, nothing about what to cut. That is step 2, `video-pick-rows`.
 
-The scripts are in this skill's folder at `../video-edit/scripts/`. Call that folder `SCRIPTS`. For a topic, get every path with `python3 SCRIPTS/video_project.py paths TOPIC`. Never write a folder or file name yourself: every path comes from this JSON, which follows `video-structure.json`. If the topic name matches several topics or none, list the topics (`topics`) and ask.
+The scripts are in this skill's folder at `../video-edit/scripts/`. Call that folder `SCRIPTS`. For a topic, get every path with `python3 SCRIPTS/video_project.py paths TOPIC`, where TOPIC is its name, or `.` for the topic folder you are in. Never write a folder or file name yourself: every path comes from this JSON, which follows `video-structure.json`. If the topic name matches several topics or none, list the topics (`topics`) and ask.
 
 There are two sources, and each has its own mode.
 
@@ -31,7 +31,7 @@ The table goes in the shared folder, and it's reused afterwards. Skip this step 
 
 A short cut from the finished YouTube video needs the table in that video's time. Don't transcribe again: the YouTube release's manifest says which raw time ended up where.
 
-1. Check that the YouTube release has its `video` and `manifest`, and that `shared.table` exists. If either is missing, say so: the YouTube video has to be made with `/orch-video-create youtube TOPIC` first.
+1. Check that the YouTube release has its `video` and `manifest`, and that `shared.table` exists. If either is missing, say so: the YouTube video has to be made with `/devrel:orch-video-create youtube` first.
 2. Convert the table, into a fresh temporary folder, never the shared folder:
 
    ```bash

@@ -14,7 +14,7 @@ The scripts are in `scripts/` in this skill's folder.
 
 ## Inputs
 
-- **The edit file**, written by `make_edit.py` in `video-pick-rows`. A release keeps its own as `edit` in the paths from `python3 scripts/video_project.py release TOPIC youtube` (or `short N`).
+- **The edit file**, written by `make_edit.py` in `video-pick-rows`. A release keeps its own as `edit` in the paths from `python3 scripts/video_project.py release TOPIC youtube` (or `short N`), where TOPIC is its name, or `.` for the topic folder you are in.
 - **The video the edit file's times refer to.** For an edit from the raw clips, that's the shared video printed by `python3 scripts/video_project.py join-raw TOPIC`. For a short cut from the YouTube video, it's the YouTube video.
 
 ## Render
@@ -43,4 +43,4 @@ Don't fix anything here. Report the problems, so step 2 can change the edit file
 
 Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it. Never change anything in the raw clips or the shared folder.
 
-The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/orch-social-create-post`.
+The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/devrel:orch-social-create-post`.
