@@ -2,19 +2,30 @@
   "mcpServers": {
     "notion": {
       "command": "npx",
-      "args": ["-y", "@notionhq/notion-mcp-server"],
+      "args": [
+        "-y",
+        "@notionhq/notion-mcp-server"
+      ],
       "env": {
         "NOTION_TOKEN": "${NOTION_TOKEN}"
       }
     },
     "drawio": {
       "command": "npx",
-      "args": ["-y", "@drawio/mcp"]
+      "args": [
+        "-y",
+        "@drawio/mcp"
+      ]
     },
     "buffer": {
       "type": "http",
       "url": "https://mcp.buffer.com/mcp",
       "headersHelper": ". ./.env; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY\""
+    },
+    "buffer-2": {
+      "type": "http",
+      "url": "https://mcp.buffer.com/mcp",
+      "headersHelper": ". ./.env; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY_2\""
     }
   }
 }

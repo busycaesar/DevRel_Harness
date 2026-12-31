@@ -1,0 +1,40 @@
+{
+  "orch-blog-create-announcement": {
+    "description": "The post announcing a blog",
+    "platforms": [
+      "LinkedIn",
+      "X"
+    ],
+    "onRequest": [
+      "Instagram"
+    ]
+  },
+  "orch-blog-create-carousel": {
+    "description": "The carousel made from a blog",
+    "platforms": [
+      "Instagram",
+      "LinkedIn"
+    ],
+    "onRequest": []
+  },
+  "orch-talk-create-announcement": {
+    "description": "The post announcing an upcoming talk",
+    "platforms": [
+      "LinkedIn",
+      "X"
+    ],
+    "onRequest": [
+      "Instagram"
+    ]
+  },
+  "orch-talk-create-gratitude": {
+    "description": "The thank-you post after a talk",
+    "platforms": [
+      "LinkedIn",
+      "X"
+    ],
+    "onRequest": [
+      "Instagram"
+    ]
+  }
+}
