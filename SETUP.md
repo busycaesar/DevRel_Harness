@@ -19,7 +19,7 @@ Tell the user this adds the `devrel` plugin to all their Claude Code sessions, w
 
 `claude plugin marketplace add busycaesar/DevRel_Harness && claude plugin install devrel@devrel`
 
-If they have an older install, a clone of this repo as a folder's `.claude`, tell them it's no longer needed there and would load the skills twice. Don't remove it yourself.
+If they have an older install, a clone of this repo as a folder's `.claude`, tell them it's no longer needed there and would load the commands twice. Don't remove it yourself.
 
 ## Step 3: Notion token
 
@@ -41,11 +41,11 @@ Buffer is only for posting to social media. Skip this step if the user doesn't w
 
 ## Step 5: Check and finish
 
-Run `claude plugin details devrel@devrel` and confirm that it lists the skills, such as `orch-blog-review`, and the `notion` and `drawio` servers. Then tell the user to:
+Run `claude plugin details devrel@devrel` and confirm that it lists the commands, such as `orch-blog-review`, and the `notion` and `drawio` servers. Then tell the user to:
 
 1. Close Claude Code, open a new terminal, and start Claude Code again in any folder.
 2. Run `/mcp` to check that the servers are connected.
 
-Then tell them how to use it: open a draft by giving Claude its Notion link, run `/devrel:orch-blog-review`, check the marked changes, and run `/devrel:blog-accept-changes` to finalize. The skills are listed at https://github.com/busycaesar/DevRel_Harness/tree/Master/docs.
+Then tell them how to use it: open a draft by giving Claude its Notion link, run `/devrel:orch-blog-review`, check the marked changes, and run `/devrel:blog-accept-changes` to finalize. The commands are listed at https://github.com/busycaesar/DevRel_Harness/tree/Master/docs.
 
-One thing to mention: the review commands check for the author's own writing style. To use their own, they can fork the repo, edit `skills/blog-review-style/SKILL.md`, and install from their fork.
+One thing to mention: the review commands check for the author's own writing style. To use their own, they can fork the repo, edit `commands/blog-review-style.md`, and install from their fork.

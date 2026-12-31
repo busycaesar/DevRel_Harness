@@ -2,7 +2,7 @@
 
 Skills that turn raw recordings into a YouTube video, shorts and thumbnails. They run locally with Python and ffmpeg.
 
-| Skill | What it does |
+| Skill or command | What it does |
 |---|---|
 | `/devrel:orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
 | `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you up to `thumbnail.stillChoices` stills (in `threshold.json`), you pick one, and it designs both |

@@ -14,7 +14,7 @@
 ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝╚══════╝
 </pre>
 
-Claude Code and Codex skills for developer relations work: editing videos, writing blogs, announcing talks and posting to social media.
+Claude Code skills and commands for developer relations work: editing videos, writing blogs, announcing talks and posting to social media.
 
 ## Features
 
@@ -27,18 +27,19 @@ Claude Code and Codex skills for developer relations work: editing videos, writi
 
 ## Getting started
 
-The harness is a Claude Code plugin called `devrel`. Install it once, restart Claude Code, and its skills work from any folder, such as `/devrel:orch-video-create`:
+The harness is a Claude Code plugin called `devrel`. Install it once, restart Claude Code, and its commands work from any folder, such as `/devrel:orch-video-create`:
 
 ```bash
 claude plugin marketplace add busycaesar/DevRel_Harness && claude plugin install devrel@devrel
 ```
 
-It works in Codex too. Codex, tokens, requirements, updates and the videos folder are in [Setup](docs/setup.md).
+Tokens, requirements, updates and the videos folder are in [Setup](docs/setup.md).
 
 ## Project structure
 
 ```text
 ├── .claude-plugin/       makes this repo an installable plugin
+├── commands/             slash commands, such as orch-blog-review.md
 ├── skills/               skills, one folder each, such as video-edit/
 ├── scripts/              shared scripts: the AI-score detector and the slide renderer
 ├── docs/                 documentation, one page per domain
@@ -52,7 +53,7 @@ It works in Codex too. Codex, tokens, requirements, updates and the videos folde
 
 ## Contributing
 
-Every skill is named `<domain>-<action>[-<object>]`, such as `blog-review-grammar` or `video-pick-rows`. Orchestrators, which only run other skills in order, start with `orch-`, such as `orch-video-create`. The full rules are in [`AGENTS.md`](AGENTS.md). Claude Code and Codex read them before creating or renaming one.
+Every command and skill is named `<domain>-<action>[-<object>]`, such as `blog-review-grammar` or `video-pick-rows`. Orchestrators, which only run other commands in order, start with `orch-`, such as `orch-video-create`. The full rules are in [`AGENTS.md`](AGENTS.md). Claude Code and Codex read them before creating or renaming one.
 
 ## Credits
 

@@ -8,4 +8,4 @@
 | [Talk](talk.md) | Announcement and gratitude posts for speaking sessions |
 | [Social](social.md) | Publishing through Buffer, and finding accounts to mention |
 
-Naming rules for new skills are in [`AGENTS.md`](../AGENTS.md).
+Naming rules for new commands and skills are in [`AGENTS.md`](../AGENTS.md).
