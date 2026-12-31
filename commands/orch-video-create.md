@@ -59,4 +59,4 @@ Save each result in its release, as `video-edit` says: `youtube`, or `shorts.nex
 
 For each video, give me its path, its length, and anything you couldn't verify, plus the chapters for YouTube. You can't listen to them, so ask me to play each one once.
 
-Only when I ask: a title within YouTube's 100 characters, counted with a tool; a thumbnail with `video-create-thumbnail`; publishing with `/devrel:orch-social-create-post`.
+Only when I ask: a title within YouTube's 100 characters, counted with a tool; the thumbnails with `/devrel:orch-video-create-thumbnail`; publishing with `/devrel:orch-social-create-post`.

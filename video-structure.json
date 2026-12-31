@@ -26,7 +26,8 @@
         "transcriptText": "transcript.txt",
         "table": "table.json",
         "tableText": "table.md",
-        "frames": "frames"
+        "frames": "frames",
+        "verticalThumbnail": "thumbnail-vertical.png"
       }
     },
     "youtube": {

@@ -5,6 +5,7 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 | Skill or command | What it does |
 |---|---|
 | `/devrel:orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
+| `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you 2-3 stills, you pick one, and it designs both |
 | [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
 | [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
 | [`video-edit`](../skills/video-edit/) | Step 3: renders a video from an edit file |
@@ -22,7 +23,8 @@ Each video topic, such as `harness` or `desk-setup`, has its own folder. The who
 │   ├── raw.mp4         the raw clips joined, when there is more than one
 │   ├── transcript.json, transcript.txt
 │   ├── table.json, table.md
-│   └── frames/         a still for every row
+│   ├── frames/         a still for every row
+│   └── thumbnail-vertical.png   the vertical thumbnail, for every short
 ├── youtube/        a release
 └── shorts/
     └── 1/, 2/ ...  a release each
@@ -113,6 +115,21 @@ Every render also writes `manifest.json`, which records which parts of the sourc
 With `--from youtube`, step 1 doesn't transcribe again. It converts the shared table to the YouTube video's time, using the YouTube video's `manifest.json`, and steps 2 and 3 work on the YouTube video.
 
 For several shorts, step 2 first proposes the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Once you approve it, you pick each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is transcribed again to check that it sounds right.
+
+## Make the thumbnails
+
+```txt
+/devrel:orch-video-create-thumbnail
+/devrel:orch-video-create-thumbnail "Desk Setup" youtube
+```
+
+Start the session in the topic's folder. The command runs the two skills below:
+
+1. `video-pick-frame` picks 2-3 stills of you from different moments.
+2. You pick one, and a title from its suggestions if you didn't give one.
+3. `video-create-thumbnail` makes the YouTube and the vertical version from it, and saves them once you approve.
+
+The background comes from the video unless you give an image. Add `youtube` or `short` to make only that version. The vertical one is saved in `shared/`, and copied to every short that has no thumbnail yet.
 
 ## Pick a thumbnail frame
 

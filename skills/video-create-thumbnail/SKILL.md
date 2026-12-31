@@ -11,12 +11,12 @@ Use the following prompt as the default style. Follow the user's current overrid
 
 When the person names a topic, or the session is in a topic folder, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, with that path resolved from this skill's folder. For the topic folder the session is in, run it from there with `.` as TOPIC. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
 
-Save the landscape thumbnail as the YouTube release's thumbnail: `youtube.thumbnail` if one exists, otherwise `youtube.thumbnailNew`. A short's cover is the vertical version of the YouTube thumbnail, with the same text and images: reuse its portrait, title and topic image, and save it as that short's thumbnail (`thumbnail` or `thumbnailNew` in `shorts.items`). If the person doesn't say which short, use the newest one without a thumbnail. Keep the transparent cutout and drafts in a fresh temporary folder. Ask before replacing an existing thumbnail.
+Save the landscape thumbnail as the YouTube release's thumbnail: `youtube.thumbnail` if one exists, otherwise `youtube.thumbnailNew`. A short's cover is the vertical version of the YouTube thumbnail, with the same text and images: reuse its portrait, title and topic image. Save it as `shared.verticalThumbnail`, so later shorts can use it too, and copy it to the short the person named, or else to every short without a thumbnail (`thumbnailNew` in `shorts.items`). With no shorts yet, save only the shared one, and never create a short's folder for it. Keep the transparent cutout and drafts in a fresh temporary folder. Ask before replacing an existing thumbnail.
 
 
 # YouTube thumbnail prompt
 
-Create a finished thumbnail for **[VIDEO TOPIC]** using **[SUPPLIED PORTRAIT STILL]** and **[RELEVANT SCREENSHOT OR VIDEO FRAME]**. Use **[SHORT TITLE]** exactly as supplied. If no title is provided, choose one or two specific words that identify the topic. Default to landscape unless I request a Short.
+Create a finished thumbnail for **[VIDEO TOPIC]** using **[SUPPLIED PORTRAIT STILL]** and **[RELEVANT SCREENSHOT OR VIDEO FRAME]**. Use **[SHORT TITLE]** exactly as supplied. If no title is provided, choose one or two specific words that identify the topic. When asked for title options, suggest 2-3 of that kind, from what the video covers, and wait for the choice before designing. Default to landscape unless I request a Short.
 
 ## Composition
 
