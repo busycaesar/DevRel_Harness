@@ -10,7 +10,7 @@ Find the parts that read as AI-written and give a score. Never rewrite the text.
 
 This combines four free sources:
 
-- **Detector script** from [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) (MIT): a pattern and statistics engine that returns a 0 to 100 score. It is in `.claude/scripts/ai-score/`.
+- **Detector script** from [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) (MIT): a pattern and statistics engine that returns a 0 to 100 score. It is in `${CLAUDE_PLUGIN_ROOT}/scripts/ai-score/`.
 - **Pattern catalog** from [blader/humanizer](https://github.com/blader/humanizer), based on Wikipedia's "Signs of AI writing".
 - **Statistical signals and vocabulary tiers** from [brandonwise/humanizer](https://github.com/brandonwise/humanizer).
 - **Rule-based plus judge scoring** from [TerminalSkills ai-content-detection](https://github.com/TerminalSkills/skills).
@@ -19,7 +19,7 @@ The score is a signal, not proof of who wrote the text. It will not match Pangra
 
 ## Steps
 
-Read each of these files, from the same `commands` folder as this one, and follow its instructions. Keep each one's result for the score below, and don't report it on its own.
+Read each of these files, from `${CLAUDE_PLUGIN_ROOT}/commands/`, and follow its instructions. Keep each one's result for the score below, and don't report it on its own. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 1. `blog-review-ai-detector.md`: the detector script's score, or that it did not run.
 2. `blog-review-ai-checklist.md`: each sentence's signals and label.

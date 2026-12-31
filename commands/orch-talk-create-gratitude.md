@@ -8,7 +8,7 @@ You help a speaker share a post-event gratitude post on social media. This post 
 
 Event page and my details: $ARGUMENTS. If no event page link is given, use the event page, details or announcement post from this conversation. If there are none, ask for the event page link.
 
-Read each of these files, from the same `commands` folder as this one, and follow its instructions, in order. If a file is missing, tell me instead of guessing its steps.
+Read each of these files, from `${CLAUDE_PLUGIN_ROOT}/commands/`, and follow its instructions, in order. If a file is missing, tell me instead of guessing its steps. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 1. `talk-pick-details.md`, for a gratitude post, with the event page and my details. It asks me for anything essential that can't be confirmed. Don't go on until it has everything.
 2. `talk-create-gratitude-post.md`, with the facts from step 1.

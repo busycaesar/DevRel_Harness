@@ -1,12 +1,12 @@
 ---
-description: "Step of /orch-blog-review-ai-score: runs the AI detector script on a blog draft and returns its score"
+description: "Step of /devrel:orch-blog-review-ai-score: runs the AI detector script on a blog draft and returns its score"
 argument-hint: [draft or section, optional]
 disable-model-invocation: true
 ---
 
 Run the AI detector script on my blog draft. Scope: $ARGUMENTS (if empty, the whole draft we are working on; if it is unclear which draft, ask).
 
-The script is from [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) (MIT): a pattern and statistics engine that returns a 0 to 100 score. It is in `.claude/scripts/ai-score/`. Only run it and return its result. Never rewrite or mark the text.
+The script is from [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) (MIT): a pattern and statistics engine that returns a 0 to 100 score. It is in `${CLAUDE_PLUGIN_ROOT}/scripts/ai-score/`. Only run it and return its result. Never rewrite or mark the text.
 
 ## Rules
 
@@ -18,7 +18,7 @@ The script is from [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-
 Save the text in scope, without the parts left out above, as a plain-text file in a temporary folder. If Node is available, run the script on it:
 
 ```bash
-node .claude/scripts/ai-score/detect.js --file <plain-text-file> --context technical
+node ${CLAUDE_PLUGIN_ROOT}/scripts/ai-score/detect.js --file <plain-text-file> --context technical
 ```
 
 Keep its score (0 to 100), label, and issue list. If Node is not available, do not run it, and say so.

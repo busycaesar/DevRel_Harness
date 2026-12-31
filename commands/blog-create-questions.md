@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-fix-ai-flags: writes questions that draw out my own words for the parts of a blog draft flagged as AI"
+description: "Step of /devrel:orch-blog-fix-ai-flags: writes questions that draw out my own words for the parts of a blog draft flagged as AI"
 argument-hint: [flagged text or section, optional]
 disable-model-invocation: true
 ---

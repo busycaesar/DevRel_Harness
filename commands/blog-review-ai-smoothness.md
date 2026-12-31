@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-review-ai-score: finds the paragraphs of a blog draft that are too smooth to read as human"
+description: "Step of /devrel:orch-blog-review-ai-score: finds the paragraphs of a blog draft that are too smooth to read as human"
 argument-hint: [draft or section, optional]
 disable-model-invocation: true
 ---

@@ -1,0 +1,10 @@
+{
+  "name": "devrel",
+  "description": "DevRel work: editing videos, writing and reviewing blogs, announcing talks and posting to social media",
+  "author": {
+    "name": "Dev J. Shah",
+    "url": "https://github.com/busycaesar"
+  },
+  "repository": "https://github.com/busycaesar/DevRel_Harness",
+  "license": "MIT"
+}

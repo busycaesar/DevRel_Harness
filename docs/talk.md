@@ -4,26 +4,26 @@ Two commands write and post the social posts for a speaking session. They're wri
 
 | Command | When | What it writes |
 |---|---|---|
-| `/orch-talk-create-announcement` | Before the talk | A post announcing the upcoming talk |
-| `/orch-talk-create-gratitude` | After the talk | A thank-you post |
+| `/devrel:orch-talk-create-announcement` | Before the talk | A post announcing the upcoming talk |
+| `/devrel:orch-talk-create-gratitude` | After the talk | A thank-you post |
 
-Both are orchestrators. Each one writes the post, asks for your approval, asks if you have a photo, and posts it through `/orch-social-create-post`. They run these steps, which also run on their own:
+Both are orchestrators. Each one writes the post, asks for your approval, asks if you have a photo, and posts it through `/devrel:orch-social-create-post`. They run these steps, which also run on their own:
 
 | Step | Used by | What it does |
 |---|---|---|
-| `/talk-pick-details` | Both | Pulls the event facts from the event page and your details, and asks for anything essential that's missing |
-| `/talk-create-announcement-post` | `/orch-talk-create-announcement` | Writes the announcement post from those facts |
-| `/talk-create-gratitude-post` | `/orch-talk-create-gratitude` | Writes the gratitude post from those facts |
-| `/social-pick-platforms` | Both | Picks the platforms from `platforms.json` and asks for an optional photo |
-| `/orch-social-create-post` | Both | Posts it, with its own mention and preview questions |
+| `/devrel:talk-pick-details` | Both | Pulls the event facts from the event page and your details, and asks for anything essential that's missing |
+| `/devrel:talk-create-announcement-post` | `/devrel:orch-talk-create-announcement` | Writes the announcement post from those facts |
+| `/devrel:talk-create-gratitude-post` | `/devrel:orch-talk-create-gratitude` | Writes the gratitude post from those facts |
+| `/devrel:social-pick-platforms` | Both | Picks the platforms from `platforms.json` and asks for an optional photo |
+| `/devrel:orch-social-create-post` | Both | Posts it, with its own mention and preview questions |
 
 ## Usage
 
 Give each one the event page link, plus anything extra in the same line:
 
 ```txt
-/orch-talk-create-announcement https://developerweek.com/... tone: excited, also Instagram
-/orch-talk-create-gratitude slides: https://... highlight: great questions on LoRA rank
+/devrel:orch-talk-create-announcement https://developerweek.com/... tone: excited, also Instagram
+/devrel:orch-talk-create-gratitude slides: https://... highlight: great questions on LoRA rank
 ```
 
 Without a link, each command uses the event details already in the conversation. The gratitude post can reuse an earlier announcement.

@@ -27,17 +27,18 @@ Claude Code skills and commands for developer relations work: editing videos, wr
 
 ## Getting started
 
-Open Claude Code in the folder where you want to work, and paste this:
+The harness is a Claude Code plugin called `devrel`. Install it once, restart Claude Code, and its commands work from any folder, such as `/devrel:orch-video-create`:
 
-```txt
-Set up the harness in this folder by following https://raw.githubusercontent.com/busycaesar/DevRel_Harness/Master/SETUP.md
+```bash
+claude plugin marketplace add busycaesar/DevRel_Harness && claude plugin install devrel@devrel
 ```
 
-Claude installs the harness and guides you through the parts only you can do, such as creating your Notion token. Requirements, MCP servers and the videos folder are in [Setup](docs/setup.md).
+Tokens, requirements, updates and the videos folder are in [Setup](docs/setup.md).
 
 ## Project structure
 
 ```text
+├── .claude-plugin/       makes this repo an installable plugin
 ├── commands/             slash commands, such as orch-blog-review.md
 ├── skills/               skills, one folder each, such as video-edit/
 ├── scripts/              shared scripts: the AI-score detector and the slide renderer

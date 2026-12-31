@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-fix-ai-flags: replaces the parts of a blog draft flagged as AI with my own answers, as tracked changes"
+description: "Step of /devrel:orch-blog-fix-ai-flags: replaces the parts of a blog draft flagged as AI with my own answers, as tracked changes"
 argument-hint: [my answers and the parts they replace, optional]
 disable-model-invocation: true
 ---

@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-create-announcement, /orch-blog-create-carousel, /orch-talk-create-announcement and /orch-talk-create-gratitude: picks the platforms for an approved post and asks for an optional photo"
+description: "Step of /devrel:orch-blog-create-announcement, /devrel:orch-blog-create-carousel, /devrel:orch-talk-create-announcement and /devrel:orch-talk-create-gratitude: picks the platforms for an approved post and asks for an optional photo"
 argument-hint: "[orchestrator name] [what I asked for, such as \"also Instagram\"]"
 disable-model-invocation: true
 ---
@@ -10,7 +10,7 @@ Input: $ARGUMENTS. It holds the name of the orchestrator that wrote the post, su
 
 ## 1. Read the platform list
 
-Read `platforms.json`, in the folder above this `commands` folder, every time, since I change it there. Find the entry for the orchestrator:
+Read `${CLAUDE_PLUGIN_ROOT}/platforms.json` every time, since I change it there. Find the entry for the orchestrator:
 
 - **`platforms`:** the post always goes to these.
 - **`onRequest`:** the post goes to these only if I asked for them by name when I started the orchestrator, such as "also on Instagram". Never add them on your own.
@@ -30,4 +30,4 @@ Ask me once: "Do you have a photo to go with it? Give me its path, or say no."
 
 ## 3. Return
 
-Return the platforms, and the photo's path, "no photo" or "media given". Don't post anything: the orchestrator passes them to `/orch-social-create-post`.
+Return the platforms, and the photo's path, "no photo" or "media given". Don't post anything: the orchestrator passes them to `/devrel:orch-social-create-post`.

@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-social-create-post: finds and verifies each name's account on every chosen platform"
+description: "Step of /devrel:orch-social-create-post: finds and verifies each name's account on every chosen platform"
 argument-hint: "[names to mention] [platforms], optional"
 disable-model-invocation: true
 ---

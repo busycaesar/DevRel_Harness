@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-social-create-post: fits the caption to each platform, with the handles put in"
+description: "Step of /devrel:orch-social-create-post: fits the caption to each platform, with the handles put in"
 argument-hint: "[caption] [platforms], optional"
 disable-model-invocation: true
 ---

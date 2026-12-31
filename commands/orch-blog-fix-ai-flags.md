@@ -8,11 +8,11 @@ Bring back my own voice in my blog draft. I write my drafts myself and use AI to
 
 You ask, I answer, and you put my answers in the draft. Never write the new text for me, even if I ask you to match my style. Text you write is still AI text, whatever a detector says. If I ask you to write it, remind me of this and offer to ask an easier question.
 
-Follow the steps below in order. When a step names a file, read it from the same `commands` folder as this one and follow its instructions. If a file is missing, tell me instead of guessing its steps.
+Follow the steps below in order. When a step names a file, read it from `${CLAUDE_PLUGIN_ROOT}/commands/` and follow its instructions. If a file is missing, tell me instead of guessing its steps. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Step 1: Get the flagged parts
 
-Ask me for the flagged parts from Pangram, unless I already gave them. A pasted list, a screenshot or the section names all work. Do not use `/orch-blog-review-ai-score` for this, since its score does not match Pangram.
+Ask me for the flagged parts from Pangram, unless I already gave them. A pasted list, a screenshot or the section names all work. Do not use `/devrel:orch-blog-review-ai-score` for this, since its score does not match Pangram.
 
 ## Step 2: Write the questions
 

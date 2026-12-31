@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-social-create-post: uploads the media to Buffer, creates the posts with their tags, and confirms they went out"
+description: "Step of /devrel:orch-social-create-post: uploads the media to Buffer, creates the posts with their tags, and confirms they went out"
 argument-hint: "[timing], optional"
 disable-model-invocation: true
 ---

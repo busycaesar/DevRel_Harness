@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-social-create-post: fits photos and videos to each platform's shape without cropping, writes alt text, and places the Instagram tags"
+description: "Step of /devrel:orch-social-create-post: fits photos and videos to each platform's shape without cropping, writes alt text, and places the Instagram tags"
 argument-hint: "[photo or video paths] [platforms and post types], optional"
 disable-model-invocation: true
 ---

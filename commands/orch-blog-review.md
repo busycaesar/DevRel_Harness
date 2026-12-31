@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Run a full review of my blog draft. Scope: $ARGUMENTS (if empty, the whole draft we are working on; if it is unclear which draft, ask). Use this scope for every review below.
 
-Read each of these files, from the same `commands` folder as this one, and follow its instructions. Finish one review, including its fixes, before starting the next, so each works on the updated draft.
+Read each of these files, from `${CLAUDE_PLUGIN_ROOT}/commands/`, and follow its instructions. Finish one review, including its fixes, before starting the next, so each works on the updated draft. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 1. `blog-review-structure.md`
 2. `blog-review-accuracy.md`

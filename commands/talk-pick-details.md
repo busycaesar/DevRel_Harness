@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-talk-create-announcement and /orch-talk-create-gratitude: pulls a talk's event facts from the event page and my details, and asks for anything essential that's missing"
+description: "Step of /devrel:orch-talk-create-announcement and /devrel:orch-talk-create-gratitude: pulls a talk's event facts from the event page and my details, and asks for anything essential that's missing"
 argument-hint: "[announcement or gratitude] [event page link] [my details], optional"
 disable-model-invocation: true
 ---

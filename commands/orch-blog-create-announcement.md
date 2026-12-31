@@ -8,7 +8,7 @@ You announce my blog on social media, from writing the post to publishing it. Do
 
 Input: $ARGUMENTS. It can hold the blog link, and any platform I want this time on top of the usual ones, such as "also Instagram". Use the draft we are working on, unless I name another one.
 
-Read each of these files, from the same `commands` folder as this one, and follow its instructions, in order. If a file is missing, tell me instead of guessing its steps.
+Read each of these files, from `${CLAUDE_PLUGIN_ROOT}/commands/`, and follow its instructions, in order. If a file is missing, tell me instead of guessing its steps. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 1. **Write the post:** `blog-create-announcement.md`, with the blog link.
 2. **My approval:** show me the post and ask me to approve it. If I ask for changes, send them back to step 1, and show me the new post. Don't go on until I approve it.

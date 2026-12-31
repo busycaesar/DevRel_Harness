@@ -1,12 +1,12 @@
 ---
-description: "Step of /orch-blog-fix-ai-flags: fact-checks my answers to its questions before they go in the blog draft"
+description: "Step of /devrel:orch-blog-fix-ai-flags: fact-checks my answers to its questions before they go in the blog draft"
 argument-hint: [my answers, optional]
 disable-model-invocation: true
 ---
 
 Fact-check my answers before they go in my blog draft. Answers: $ARGUMENTS (if empty, my answers to the questions in this conversation; if there are none, ask for them).
 
-Check every claim in my answers with the checklist in `blog-review-accuracy.md`, from the same `commands` folder as this one. Do not assume I am right because I wrote it, or that the draft is right because it was there first. Unlike that review, don't fix things silently and don't write its report: follow these rules instead.
+Check every claim in my answers with the checklist in `blog-review-accuracy.md`, from `${CLAUDE_PLUGIN_ROOT}/commands/`. Do not assume I am right because I wrote it, or that the draft is right because it was there first. Unlike that review, don't fix things silently and don't write its report: follow these rules instead. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 - **Features:** if I say a product has or does not have a feature, find the docs page that says so. If the docs do not mention it, treat the claim as unverified, even if it sounds likely.
 - **Wrong claim:** tell me what is wrong and share the source, then ask me to reword it. If it is only a wrong name, number or a few words, fix it yourself and list it in what you return.

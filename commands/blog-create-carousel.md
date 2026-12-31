@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-create-carousel: turns a blog into carousel slide text"
+description: "Step of /devrel:orch-blog-create-carousel: turns a blog into carousel slide text"
 argument-hint: "[tone: informative, social-media friendly or conversational]"
 disable-model-invocation: true
 ---
@@ -17,6 +17,6 @@ Go through the draft section by section, in order. For each section:
 
 Count the words on every slide before you give it to me.
 
-Keep the set within the most slides a carousel may have: `carousel.maxSlides` in `threshold.json`, in the folder above this `commands` folder. Read it each time, since I change it there. If there are more slides, say so and suggest which to merge.
+Keep the set within the most slides a carousel may have: `carousel.maxSlides` in `${CLAUDE_PLUGIN_ROOT}/threshold.json`. Read it each time, since I change it there. If there are more slides, say so and suggest which to merge.
 
 The output should always be slide-ready text, with no extra explanation. Number the slides.

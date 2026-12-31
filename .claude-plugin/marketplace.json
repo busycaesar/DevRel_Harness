@@ -1,0 +1,14 @@
+{
+  "name": "devrel",
+  "owner": {
+    "name": "Dev J. Shah",
+    "url": "https://github.com/busycaesar"
+  },
+  "plugins": [
+    {
+      "name": "devrel",
+      "source": "./",
+      "description": "DevRel work: editing videos, writing and reviewing blogs, announcing talks and posting to social media"
+    }
+  ]
+}

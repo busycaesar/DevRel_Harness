@@ -16,7 +16,7 @@ Input: $ARGUMENTS. It can hold:
 
 Media or caption is required, and either one is enough. If both are missing, ask for them. If the input is empty, use the media and caption from this conversation.
 
-Follow the steps below in order. When a step names a file, read it from the same `commands` folder as this one and follow its instructions. If a file is missing, tell me instead of guessing its steps.
+Follow the steps below in order. When a step names a file, read it from `${CLAUDE_PLUGIN_ROOT}/commands/` and follow its instructions. If a file is missing, tell me instead of guessing its steps. Where one of those files says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Step 1: Check the media
 
@@ -29,7 +29,7 @@ For every file:
 
 Skip this step if there is no caption.
 
-Follow the steps in `social-pick-mentions.md`, from the same `commands` folder as this one, and show me its table. Ask me to finalize the list: which names to tag, and any names to add. Wait for my answer before going on. If I say no mentions, skip to Step 3 and later post the caption as it is.
+Follow the steps in `social-pick-mentions.md`, from `${CLAUDE_PLUGIN_ROOT}/commands/`, and show me its table. Ask me to finalize the list: which names to tag, and any names to add. Wait for my answer before going on. If I say no mentions, skip to Step 3 and later post the caption as it is.
 
 ## Step 3: Choose the platforms
 

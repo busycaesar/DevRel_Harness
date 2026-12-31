@@ -4,7 +4,7 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 
 | Skill or command | What it does |
 |---|---|
-| `/orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
+| `/devrel:orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
 | [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
 | [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
 | [`video-edit`](../skills/video-edit/) | Step 3: renders a video from an edit file |
@@ -40,29 +40,34 @@ python3 skills/video-edit/scripts/video_project.py init new-topic        # creat
 python3 skills/video-edit/scripts/video_project.py join-raw harness      # join the raw clips into the shared video
 ```
 
-Topic names match loosely, so "desk", "Desk Setup" and "desk-setup" find the same folder. Nothing in `raw/` is ever changed.
+Use `.` instead of a name for the topic folder you are in. Topic names match loosely, so "desk", "Desk Setup" and "desk-setup" find the same folder. Nothing in `raw/` is ever changed.
 
 ## Make a video
 
 ```txt
-/orch-video-create youtube harness
-/orch-video-create short harness make it about the guards
-/orch-video-create short harness --from youtube 3
+/devrel:orch-video-create youtube
+/devrel:orch-video-create youtube https://www.notion.so/my-script
+/devrel:orch-video-create short make it about the guards
+/devrel:orch-video-create short --from youtube 3
 ```
+
+Start the session in the topic's folder, such as `harness/`. The command works on that folder, so it never asks for the topic.
 
 The source is the raw clips unless you say `--from youtube`. For shorts, you can give how many you want; without a number, it suggests one from the topics and their lengths.
 
-`/orch-video-create` runs three steps in order:
+For a YouTube video, you can also give the Notion link of your script. You don't have to follow it word for word, or record it in order: it's matched by meaning, and whole sections move to where the script has them. Record the intro and the conclusion first and the main part last, and the video still plays intro, main part, conclusion. Nothing is cut because of the script, and anything you said that isn't in it stays after what you said just before. You see the new order, and any script section you didn't record, before it renders. The page has to be shared with your Notion integration, as in [Setup](setup.md). Shorts don't use the script.
+
+`/devrel:orch-video-create` runs three steps in order:
 
 | Step | Skill | Input | Output | Judgment |
 |---|---|---|---|---|
 | 1 | `video-create-table` | The raw clips, or the YouTube video | The transcript, the table and the frames | None: mechanical |
-| 2 | `video-pick-rows` | The table | The edit file | All of it |
+| 2 | `video-pick-rows` | The table, and the script if you gave one | The edit file | All of it |
 | 3 | `video-edit` | The video and the edit file | The finished video | None: mechanical |
 
 Steps 1 and 3 are mechanical, so they repeat exactly: the same video always gives the same table, and the same video and edit file always give the same output, byte for byte. Every decision lives in the edit file. To change a video, change its edit file and render again.
 
-Before rendering, `/orch-video-create` shows you a summary and waits for your OK. After rendering, it checks every edge for clipped words, sends any problem back to step 2, and renders again.
+Before rendering, `/devrel:orch-video-create` shows you a summary and waits for your OK. After rendering, it checks every edge for clipped words, sends any problem back to step 2, and renders again.
 
 ### Step 1: the table
 
@@ -79,7 +84,7 @@ When Whisper repeats a word in a loop, which it rarely does, the loop is removed
 
 ### Step 2: the decisions
 
-- **YouTube:** every row stays except restarts, retakes, spoken edit cues ("cut that") and repeated explanations, each with its reason. On-screen demos are protected from being shortened as pauses. The sections become the YouTube chapters.
+- **YouTube:** every row stays except restarts, retakes, spoken edit cues ("cut that") and repeated explanations, each with its reason. On-screen demos are protected from being shortened as pauses, but silent waits, such as an install or a training run, are trimmed to `youtube.maxWaitSeconds` in `threshold.json`. The sections become the YouTube chapters. With a script, parts recorded out of order are moved into its order.
 - **Shorts:** for several, it first proposes the set. For each short, it shows you the rows with a suggestion, and you pick by row or by topic, within the shorts limit. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
 
 The decisions go through `make_edit.py`, which writes the edit file: the kept rows, the time ranges they make, every transcript word, and the render settings. Its format is at the top of [`make_edit.py`](../skills/video-edit/scripts/make_edit.py).

@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-create-announcement and /orch-blog-create-carousel: writes a post that announces a blog"
+description: "Step of /devrel:orch-blog-create-announcement and /devrel:orch-blog-create-carousel: writes a post that announces a blog"
 argument-hint: "[blog link, optional]"
 disable-model-invocation: true
 ---

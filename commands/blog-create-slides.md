@@ -1,12 +1,12 @@
 ---
-description: "Step of /orch-blog-create-carousel: turns carousel slide text into slide images"
+description: "Step of /devrel:orch-blog-create-carousel: turns carousel slide text into slide images"
 argument-hint: "[slide text or file] [output folder], optional"
 disable-model-invocation: true
 ---
 
 Turn my carousel slides into images. This step is mechanical: a script draws every slide from a fixed style, and you never design, restyle or reword anything.
 
-Input: $ARGUMENTS. It can hold the slide text, or a file with it, and an output folder. If there is no slide text, use the approved slides from `/blog-create-carousel` in this conversation. If there are none, ask for them. Without an output folder, use a fresh temporary folder.
+Input: $ARGUMENTS. It can hold the slide text, or a file with it, and an output folder. If there is no slide text, use the approved slides from `/devrel:blog-create-carousel` in this conversation. If there are none, ask for them. Without an output folder, use a fresh temporary folder.
 
 ## 1. Write the slides file
 
@@ -21,15 +21,15 @@ Write a JSON file in the temporary folder, with the slide text exactly as approv
 
 ## 2. Render
 
-From the repo root, which is the folder above this `commands` folder, run:
+Run:
 
 ```bash
-uv run --no-project --python 3.12 --with pillow python -I scripts/slides/render_slides.py SLIDES.json --out OUTPUT_FOLDER
+uv run --no-project --python 3.12 --with pillow python -I ${CLAUDE_PLUGIN_ROOT}/scripts/slides/render_slides.py SLIDES.json --out OUTPUT_FOLDER
 ```
 
 It prints the image paths. If it stops because there are more slides than `carousel.maxSlides` in `threshold.json`, or because a slide's text doesn't fit, tell me which slides and suggest which to merge or shorten. Don't change the text yourself.
 
-The look comes from `scripts/slides/style.json`. To change it, I edit that file. Don't pass another style unless I ask.
+The look comes from `${CLAUDE_PLUGIN_ROOT}/scripts/slides/style.json`. To change it, I edit that file. Don't pass another style unless I ask.
 
 ## 3. Return
 

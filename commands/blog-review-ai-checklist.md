@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-blog-review-ai-score: labels each sentence of a blog draft against a checklist of AI writing signals"
+description: "Step of /devrel:orch-blog-review-ai-score: labels each sentence of a blog draft against a checklist of AI writing signals"
 argument-hint: [draft or section, optional]
 disable-model-invocation: true
 ---

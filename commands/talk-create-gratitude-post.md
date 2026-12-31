@@ -1,5 +1,5 @@
 ---
-description: "Step of /orch-talk-create-gratitude: writes the thank-you post after a talk, from the event facts"
+description: "Step of /devrel:orch-talk-create-gratitude: writes the thank-you post after a talk, from the event facts"
 argument-hint: "[event facts], optional"
 disable-model-invocation: true
 ---

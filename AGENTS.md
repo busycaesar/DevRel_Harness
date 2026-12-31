@@ -16,7 +16,7 @@ Examples: `blog-review-grammar`, `blog-create-title`, `video-create-table`, `vid
 An orchestrator is a command that does no work itself: it only calls other commands or skills in order, passes results between them, and asks me for approvals. Its name starts with `orch-`, followed by the usual name, such as `orch-video-create` or `orch-social-create-post`.
 
 - Every step an orchestrator calls is a regular command or skill, named by the rules above, and it must also work when run on its own.
-- A step that only one orchestrator uses starts its description with `Step of /orch-<name>:`.
+- A step that only one orchestrator uses starts its description with `Step of /devrel:orch-<name>:`.
 - When a command grows several separate jobs, suggest splitting it into steps and an orchestrator.
 
 Where they go:
@@ -30,6 +30,13 @@ Whenever you create or rename a command or skill:
 2. Make sure no other command or skill already has that name.
 3. Document it in its domain's page in `docs/`, such as `docs/blog.md`. For a new domain, add a page there and a row to the Features table in `README.md`.
 4. When renaming, update every reference to the old name, including `docs/`, `README.md`, `SETUP.md`, other commands and skills, `agents/openai.yaml` and `evals/evals.json`.
+
+## Plugin
+
+This repo is a Claude Code plugin called `devrel`, so every command and skill runs as `/devrel:<name>`.
+
+- In text, write another command with its prefix, such as `/devrel:blog-create-title`. File and folder names never have it.
+- In a command, give the path of any repo file as `${CLAUDE_PLUGIN_ROOT}/...`, never relative to the working folder, which can be any folder.
 
 ## Thresholds
 
