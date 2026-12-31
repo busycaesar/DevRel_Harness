@@ -15,7 +15,7 @@ Read each of these files, from the same `commands` folder as this one, and follo
 5. `blog-review-style.md`
 6. `blog-review-terms.md`
 7. `blog-review-grammar.md`
-8. `blog-review-ai-score.md`
+8. `orch-blog-review-ai-score.md`
 
 If a file is missing, tell me instead of guessing its checks.
 
