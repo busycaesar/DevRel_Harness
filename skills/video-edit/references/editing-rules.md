@@ -8,6 +8,10 @@ with optional punch-ins, and writes chapters. With `"format": "short"` it makes 
 
 - **Ranges** (both formats). Only words inside `ranges` are kept; the gaps between ranges are removed like any
   other cut, with the usual short beat at the join. Ranges play in source order.
+- **Blocks** (YouTube only). `blocks` plays parts of the recording in another order. The cuts are
+  planned in source order first, then the kept pieces move as whole blocks. Two blocks are split at
+  the cut between them, or at the quietest moment between their words when there is no cut.
+  Captions, chapters and the manifest's `kept_spans` follow the new order.
 - **Framing per piece.** Kept pieces are split where a `screen` span starts or ends.
   - Stacked screen pieces (`screen_cam` set): `screen_focus` is cropped from the frame and
     scaled to 1080 px wide at the bottom of the 0-1640 area (`layout.picture_h`). The webcam overlay, cropped around

@@ -90,9 +90,9 @@ def main():
     flagged = 0
     for i, (s, e) in enumerate(spans):
         checks = []
-        if i == 0 or s - spans[i - 1][1] > 0.02:
+        if i == 0 or abs(s - spans[i - 1][1]) > 0.02:
             checks.append(("start", s, level(levels, s - a.window, s), -1))
-        if i == len(spans) - 1 or spans[i + 1][0] - e > 0.02:
+        if i == len(spans) - 1 or abs(spans[i + 1][0] - e) > 0.02:
             checks.append(("end", e, level(levels, e, e + a.window), +1))
         for kind, t, outside, step in checks:
             if outside <= thr:
