@@ -9,7 +9,7 @@ Use the requested cut or recording. If both the edit and its source are availabl
 
 ## Topic folders
 
-When the person names a topic, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, run from this skill's folder. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
+When the person names a topic, or the session is in a topic folder, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, with that path resolved from this skill's folder. For the topic folder the session is in, run it from there with `.` as TOPIC. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
 
 Scan the YouTube video (`youtube.video`) first, and use the raw clips (`raw.files`) for the same moment at better quality or for unused footage. The shared table's frames (`shared.frames`) are a quick first look. Save contact sheets and candidate stills in a fresh temporary folder. The chosen still is an input for `video-create-thumbnail`, not the thumbnail itself, so don't save it as a release's thumbnail.
 

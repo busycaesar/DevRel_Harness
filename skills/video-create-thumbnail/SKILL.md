@@ -9,7 +9,7 @@ Use the following prompt as the default style. Follow the user's current overrid
 
 ## Topic folders
 
-When the person names a topic, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, run from this skill's folder. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
+When the person names a topic, or the session is in a topic folder, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, with that path resolved from this skill's folder. For the topic folder the session is in, run it from there with `.` as TOPIC. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
 
 Save the landscape thumbnail as the YouTube release's thumbnail: `youtube.thumbnail` if one exists, otherwise `youtube.thumbnailNew`. A short's cover is the vertical version of the YouTube thumbnail, with the same text and images: reuse its portrait, title and topic image, and save it as that short's thumbnail (`thumbnail` or `thumbnailNew` in `shorts.items`). If the person doesn't say which short, use the newest one without a thumbnail. Keep the transparent cutout and drafts in a fresh temporary folder. Ask before replacing an existing thumbnail.
 
