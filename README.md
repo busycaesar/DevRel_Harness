@@ -1,8 +1,7 @@
-```text
-╔╦╗╔═╗╦  ╦╦═╗╔═╗╦    ╦ ╦╔═╗╦═╗╔╗╔╔═╗╔═╗╔═╗
- ║║║╣ ╚╗╔╝╠╦╝║╣ ║    ╠═╣╠═╣╠╦╝║║║║╣ ╚═╗╚═╗
-═╩╝╚═╝ ╚╝ ╩╚═╚═╝╩═╝  ╩ ╩╩ ╩╩╚═╝╚╝╚═╝╚═╝╚═╝
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/title-dark.svg">
+  <img alt="DevRel Harness" src="docs/images/title-light.svg" width="100%">
+</picture>
 
 Claude Code skills and commands for developer relations work: editing videos, writing blogs, announcing talks and posting to social media.
 
