@@ -15,6 +15,7 @@ Input: $ARGUMENTS, the caption and the platforms. If empty, use the caption, the
 - **YouTube:** the caption becomes the description. Suggest a title of 100 characters or fewer, taken from the caption, and use category 28 (Science & Technology) unless I say otherwise.
 - **LinkedIn:** write each mention as a linked mention if you have the page's ID, or as a plain `@Name` if not.
 - **X and Threads:** write mentions as `@handle`.
+- **Threads:** a post takes only one hashtag, as its topic. Keep the first hashtag and write the others as plain words without `#`, or drop them if they read oddly. Say which ones you changed.
 - **Bluesky:** write mentions as the full handle, such as `@name.bsky.social`.
 - Keep everything else exactly as I wrote it, including hashtags and emojis.
 

@@ -73,6 +73,7 @@ Everything is set when the post is created: the caption, photo tags, collaborato
 
 - **Instagram:** links in captions aren't clickable, but they're kept as they are. A single video posts as a reel. A carousel holds up to 20 photos or videos.
 - **YouTube:** videos only, not images or community posts.
+- **Threads:** a post takes one hashtag. `/social-edit-caption` keeps the first and turns the rest into plain words.
 - **Bluesky:** captions are 300 characters at most, and **Threads** 500. Over that, `/orch-social-create-post` asks you to shorten the caption for that platform or skip it.
 - **@mentions:** Instagram links a `@handle` in the caption when the account exists. Handles often differ between X, LinkedIn and Instagram, so `/orch-social-create-post` looks each one up on every platform.
 - **Not possible through Buffer:** editing or deleting a published post, changing a bio or profile link, replying to comments or DMs, and resharing a post to your story. Do those in the app.
