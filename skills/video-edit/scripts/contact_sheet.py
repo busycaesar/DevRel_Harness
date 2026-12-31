@@ -2,7 +2,7 @@
 """Sample a frame every few seconds and tile them with timestamps, to map where the screen is
 shared and where only the camera is shown.
 
-    python3 scripts/contact_sheet.py VIDEO --every 5 --out work/layout.jpg
+    python3 scripts/contact_sheet.py VIDEO --every 5 --out SHEET.jpg
 
 Writes one or more sheets (layout.jpg, layout-2.jpg, ...) of 6 x 8 labelled thumbnails.
 Needs ffmpeg and Pillow.
@@ -26,7 +26,7 @@ def main():
     ap.add_argument("--every", type=float, default=5.0)
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--end", type=float, default=None)
-    ap.add_argument("--out", default="work/layout.jpg")
+    ap.add_argument("--out", required=True)
     a = ap.parse_args()
     dur = float(json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                            "-of", "json", a.video], capture_output=True, text=True).stdout)

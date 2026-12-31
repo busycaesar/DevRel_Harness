@@ -24,8 +24,8 @@ Restart Claude Code in the folder afterwards, and approve the MCP servers when a
 | For | You need |
 |---|---|
 | Everything | [Claude Code](https://code.claude.com/docs), `git`, `node` and `npx` |
-| Video skills | Python 3.8 or newer, ffmpeg, and Pillow (`pip install pillow`) |
-| Video transcription | One of: `pip install faster-whisper` (local), `pip install openai-whisper` (local), `GROQ_API_KEY` or `OPENAI_API_KEY` (hosted), or an existing `.srt` / `.vtt` file |
+| Video skills | Python 3.8 or newer, ffmpeg, and Pillow (`pip install pillow`), or `uv` to run them without installing anything |
+| Video transcription | `pip install faster-whisper`. The table step always transcribes locally, so the transcript repeats exactly |
 
 Check the video setup with:
 
@@ -41,18 +41,12 @@ python3 .claude/skills/video-edit/scripts/check_setup.py
 |---|---|---|
 | [Notion](https://github.com/makenotion/notion-mcp-server) | Reading and editing blog drafts | `NOTION_TOKEN` in your shell environment |
 | [Draw.io](https://github.com/jgraph/drawio-mcp) | Creating diagrams | Nothing |
-| [Buffer](https://buffer.com) | Posting to social media (optional) | `BUFFER_API_KEY` in a `.env` file in the working folder |
+| [Buffer](https://buffer.com) | Posting to social media (optional) | `BUFFER_API_KEY` in a `.env` file in the working folder, and `BUFFER_API_KEY_2` for a second Buffer account (the `buffer-2` server) |
 
 Keep tokens out of git. `.env` is already in `.gitignore`.
 
 ## Video folder
 
-The video skills find your recordings through one config file. Copy [`config.example.json`](../config.example.json) to `~/.config/video-editing-skills/config.json` and set `videosDir`:
+The video skills find your recordings through [`video-structure.json`](../video-structure.json), at the repo root. Its `root` is the folder that holds one folder per topic, `~/Videos/OBS` by default. On a machine where your videos are elsewhere, change `root`, or set `VIDEO_ROOT` to the folder for that machine only. The folder layout is in [Video](video.md#topic-folders).
 
-```json
-{
-  "videosDir": "~/Videos/OBS"
-}
-```
-
-To keep the config somewhere else, set `VIDEO_EDITING_CONFIG` to its path. The folder layout is in [Video](video.md#topic-folders).
+**Codex and other agents:** the video skills look for `video-structure.json` in a parent folder of their scripts. If you copied only `skills/`, set `VIDEO_STRUCTURE` to the file's path.

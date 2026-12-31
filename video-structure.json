@@ -1,0 +1,44 @@
+{
+  "root": "~/Videos/OBS",
+  "topic": "{root}/{topic}",
+  "types": {
+    "release": {
+      "description": "A finished video, its thumbnail, and the files that made it",
+      "video": "video.mp4",
+      "thumbnail": "thumbnail.{image}",
+      "edit": "edit.json",
+      "captions": "captions.srt",
+      "manifest": "manifest.json"
+    }
+  },
+  "folders": {
+    "raw": {
+      "description": "Recorded clips, in order",
+      "path": "raw",
+      "files": "{n}.{video}"
+    },
+    "shared": {
+      "description": "Files several skills use, made once from the raw clips. Times are in raw time",
+      "path": "shared",
+      "files": {
+        "video": "raw.mp4",
+        "transcript": "transcript.json",
+        "transcriptText": "transcript.txt",
+        "table": "table.json",
+        "tableText": "table.md",
+        "frames": "frames"
+      }
+    },
+    "youtube": {
+      "description": "The video for YouTube",
+      "path": "youtube",
+      "type": "release"
+    },
+    "shorts": {
+      "description": "Shorts, numbered in order",
+      "path": "shorts/{n}",
+      "type": "release",
+      "thumbnail": "vertical version of the YouTube thumbnail, with the same text and images"
+    }
+  }
+}

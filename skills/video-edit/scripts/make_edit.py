@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Turn step 2's decisions into the edit file that render.py follows.
+
+    python3 make_edit.py --table SHARED/table.json --transcript SHARED/transcript.json \
+        --decisions decisions.json --format youtube --out RELEASE/edit.json [--max-seconds 90]
+
+Mechanical: the same inputs always give the same edit file. All the judgment is in decisions.json:
+
+{
+  "rows": "all",                 # or a list of row numbers [1, 2, 5], in story order
+  "drop": [3, 4],                # with "all": rows to leave out (restarts, retakes, tangents)
+  "phrases": {"7": "the words to keep"},   # keep only these exact words of a row
+  "why": {"3": "restart", "4": "retake of row 5"},   # a reason per dropped row, for the report
+  "sections": [[1, "Intro"], [12, "How it works"]],  # the row where each section starts
+  "render": {"speed": 1.25, "replace": {"cloud": "Claude"}, ...}   # any render.py key
+}
+
+The edit file gets: the kept rows, the "ranges" they make, every transcript word (so it needs
+nothing else to render), "chapters" from the sections (youtube), "caption_breaks" at each section
+start (short), "screen" from the table's view column (short, unless "render" gives one), and
+"max_seconds". It prints each kept row with its length, and the total. Standard library only.
+"""
+import argparse, json, re, sys
+
+
+def clean(s):
+    return re.sub(r"[^\w']", "", s.lower())
+
+
+def stamp(t):
+    m, s = divmod(max(0.0, t), 60)
+    return f"{int(m)}:{s:04.1f}"
+
+
+def screen_spans(rows, gap=3.0):
+    """When the screen is shared, from the table's view column: whole rows, split at a switch."""
+    spans = []
+    for r in rows:
+        view = r["view"]
+        if view == "screen":
+            span = [r["start"], r["end"]]
+        elif view == "mixed" and "screen" in (r.get("from"), r.get("to")):
+            span = [r["switch"], r["end"]] if r["to"] == "screen" else [r["start"], r["switch"]]
+        else:
+            continue
+        if spans and span[0] - spans[-1][1] <= gap:
+            spans[-1][1] = max(spans[-1][1], span[1])
+        else:
+            spans.append(span)
+    return [[round(a, 2), round(b, 2)] for a, b in spans]
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Make the edit file from step 2's decisions.")
+    ap.add_argument("--table", required=True)
+    ap.add_argument("--transcript", required=True)
+    ap.add_argument("--decisions", required=True)
+    ap.add_argument("--format", choices=["youtube", "short"], required=True)
+    ap.add_argument("--max-seconds", type=float)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    table = json.load(open(a.table, encoding="utf-8"))
+    words = json.load(open(a.transcript, encoding="utf-8"))["words"]
+    d = json.load(open(a.decisions, encoding="utf-8"))
+    rows = {r["n"]: r for r in table["rows"]}
+    render = dict(d.get("render", {}))
+    speed = float(render.get("speed", 1.0))
+
+    if d.get("rows", "all") == "all":
+        drop = {int(n) for n in d.get("drop", [])}
+        order = [n for n in sorted(rows) if n not in drop]
+    else:
+        order = [int(n) for n in d["rows"]]
+    phrases = {int(k): v for k, v in d.get("phrases", {}).items()}
+    for n in order + list(phrases):
+        if n not in rows:
+            sys.exit(f"row {n} does not exist (1-{len(rows)})")
+
+    kept, keep_ids = [], []
+    for n in order:
+        r = rows[n]
+        ids = list(range(r["first"], r["last"] + 1))
+        if phrases.get(n):
+            p = [clean(x) for x in phrases[n].split() if clean(x)]
+            ws = [clean(words[i]["w"]) for i in ids]
+            hit = [j for j in range(len(ws) - len(p) + 1) if ws[j:j + len(p)] == p]
+            if not p or not hit:
+                sys.exit(f"row {n}: \"{phrases[n]}\" is not in: {r['text']}")
+            ids = ids[hit[0]:hit[0] + len(p)]
+        kept.append({"n": n, "keep": phrases.get(n)})
+        keep_ids.append(ids)
+
+    ranges = []  # consecutive words make one range; a jump (dropped row or new order) starts another
+    for ids in keep_ids:
+        for i in ids:
+            if ranges and ranges[-1][1] == i - 1:
+                ranges[-1][1] = i
+            else:
+                ranges.append([i, i])
+    spans = [[round(words[x]["start"] - 0.01, 3), round(words[y]["end"] + 0.01, 3)] for x, y in ranges]
+
+    edit = {"format": a.format, "made_from": {"video": table["video"], "duration": table["duration"],
+            "table_rows": len(rows)}, "rows": kept}
+    if a.max_seconds:
+        edit["max_seconds"] = a.max_seconds
+    sections = sorted((int(n), title) for n, title in d.get("sections", []))
+    if sections and a.format == "youtube":
+        edit["chapters"] = [[0.0 if k == 0 else rows[n]["start"], title] for k, (n, title) in enumerate(sections)]
+    if sections and a.format == "short":
+        edit["caption_breaks"] = [rows[n]["start"] for n, _ in sections[1:] if n in order]
+    if a.format == "short" and "screen" not in render:
+        edit["screen"] = screen_spans([rows[n] for n in sorted(rows)])
+    edit.update(render)
+    edit["ranges"] = spans
+    edit["words"] = words
+    with open(a.out, "w", encoding="utf-8") as fh:
+        json.dump(edit, fh, indent=1, ensure_ascii=False)
+
+    total = 0.0
+    for item, ids in zip(kept, keep_ids):
+        secs = (words[ids[-1]]["end"] - words[ids[0]]["start"]) / speed
+        total += secs
+        print(f"| {item['n']} | {stamp(words[ids[0]]['start'])} | {secs:.1f}s | {' '.join(words[i]['w'] for i in ids)[:100]} |")
+    print(f"{len(kept)} of {len(rows)} rows kept, {len(spans)} ranges. About {total:.0f} s at {speed:g}x before "
+          f"pauses and fillers are trimmed; render.py --plan gives the exact length.")
+    if a.max_seconds and total >= a.max_seconds:
+        print(f"warning: that is over the {a.max_seconds:g} s limit", file=sys.stderr)
+    print(a.out)
+
+
+if __name__ == "__main__":
+    main()

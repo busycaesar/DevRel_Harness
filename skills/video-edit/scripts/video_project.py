@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
-"""Find and lay out video topic folders under the configured videos directory.
+"""Resolve video topic folders from video-structure.json, the one file that describes the layout.
 
-Config: $XDG_CONFIG_HOME/video-editing-skills/config.json (default ~/.config/...),
-or the file named by $VIDEO_EDITING_CONFIG:
+Skills never hard-code a folder or file name. They ask this script for paths by name, so a change
+to video-structure.json changes every skill at once.
 
-  {"videosDir": "~/Videos/OBS"}
-
-Each topic is one folder under videosDir:
-
-  <topic>/
-    raw/            1.mp4, 2.mov, ... recorded clips, joined in numeric order
-    youtube/        video.mp4 (upload) and thumbnail.<ext>
-    shorts/1/       video.mp4 (reel cut from youtube/video.mp4) and thumbnail.<ext> (vertical)
-    shorts/2/ ...
-    work/           transcripts, specs, contact sheets and other intermediate files
+The structure file is found at $VIDEO_STRUCTURE, or else in the first parent folder of this script
+that has a video-structure.json (the harness repo root). $VIDEO_ROOT overrides its "root". The
+thresholds, such as the longest a short may be, come from threshold.json next to it ($HARNESS_THRESHOLD
+overrides that path), and are added to the paths as "maxSeconds".
 
 Usage:
-  python3 video_project.py topics               list topics
-  python3 video_project.py paths TOPIC          print every path for TOPIC as JSON
-  python3 video_project.py init TOPIC           create the folders for TOPIC
-  python3 video_project.py join-raw TOPIC       join raw clips into work/raw-joined.mp4 (one clip: print its path)
+  python3 video_project.py topics                  list topics
+  python3 video_project.py paths TOPIC             every path for TOPIC as JSON
+  python3 video_project.py release TOPIC youtube   the paths of one release (video, thumbnail, edit ...)
+  python3 video_project.py release TOPIC short N   ... of short N, or "next" for a new short
+  python3 video_project.py init TOPIC              create the folders for TOPIC
+  python3 video_project.py join-raw TOPIC          join the raw clips in order into the shared video,
+                                                   and print its path (one clip: print the clip)
 """
 
 from __future__ import annotations
@@ -36,30 +33,41 @@ VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".mts", ".flv"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
-def config_path() -> Path:
-    if os.environ.get("VIDEO_EDITING_CONFIG"):
-        return Path(os.environ["VIDEO_EDITING_CONFIG"]).expanduser()
-    base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return base / "video-editing-skills" / "config.json"
+def structure_path() -> Path:
+    if os.environ.get("VIDEO_STRUCTURE"):
+        return Path(os.environ["VIDEO_STRUCTURE"]).expanduser()
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "video-structure.json").is_file():
+            return parent / "video-structure.json"
+    sys.exit("video-structure.json not found. Set $VIDEO_STRUCTURE to its path.")
 
 
-def videos_dir() -> Path:
-    path = config_path()
-    if not path.exists():
-        sys.exit(f"No config at {path}. Create it with: {{\"videosDir\": \"/path/to/videos\"}}")
-    root = Path(json.loads(path.read_text())["videosDir"]).expanduser()
+def structure() -> dict:
+    return json.loads(structure_path().read_text(encoding="utf-8"))
+
+
+def thresholds() -> dict:
+    path = Path(os.environ["HARNESS_THRESHOLD"]).expanduser() if os.environ.get("HARNESS_THRESHOLD") \
+        else structure_path().parent / "threshold.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def root_dir() -> Path:
+    root = Path(os.environ.get("VIDEO_ROOT") or structure()["root"]).expanduser()
     if not root.is_dir():
-        sys.exit(f"videosDir does not exist: {root}")
+        sys.exit(f"The videos folder does not exist: {root}. Set \"root\" in {structure_path()}.")
     return root
 
 
-def child(parent: Path, name: str) -> Path:
-    """Existing child matched case-insensitively (Raw, YouTube), else the lowercase name."""
-    if parent.is_dir():
-        for entry in parent.iterdir():
-            if entry.name.lower() == name:
-                return entry
-    return parent / name
+def child(parent: Path, rel: str) -> Path:
+    """Each part of rel matched case-insensitively to an existing folder (Raw, YouTube), else as written."""
+    path = parent
+    for part in Path(rel).parts:
+        found = None
+        if path.is_dir():
+            found = next((e for e in sorted(path.iterdir()) if e.name.lower() == part.lower()), None)
+        path = found or path / part
+    return path
 
 
 def number_key(path: Path) -> tuple:
@@ -67,21 +75,24 @@ def number_key(path: Path) -> tuple:
     return (int(match.group()) if match else float("inf"), path.name)
 
 
-def find_image(folder: Path, stem: str) -> str | None:
+def find_file(folder: Path, pattern: str) -> str | None:
+    """The file matching a name such as "thumbnail.{image}" or "video.mp4", if it exists."""
+    stem, _, ext = pattern.rpartition(".")
+    exts = IMAGE_EXTS if ext == "{image}" else VIDEO_EXTS if ext == "{video}" else {"." + ext.lower()}
     if folder.is_dir():
         for entry in sorted(folder.iterdir()):
-            if entry.stem.lower() == stem and entry.suffix.lower() in IMAGE_EXTS:
+            if entry.stem.lower() == stem.lower() and entry.suffix.lower() in exts:
                 return str(entry)
     return None
 
 
 def topic_dir(name: str) -> Path:
-    root = videos_dir()
-    direct = root / name if (root / name).is_dir() else child(root, name.lower())
+    root = root_dir()
+    direct = child(root, name)
     if direct.is_dir():
         return direct
     wanted = re.sub(r"[^a-z0-9]", "", name.lower())
-    matches = [d for d in root.iterdir() if d.is_dir() and wanted in re.sub(r"[^a-z0-9]", "", d.name.lower())]
+    matches = [d for d in sorted(root.iterdir()) if d.is_dir() and wanted in re.sub(r"[^a-z0-9]", "", d.name.lower())]
     if len(matches) == 1:
         return matches[0]
     if matches:
@@ -89,62 +100,107 @@ def topic_dir(name: str) -> Path:
     return root / name
 
 
+def release_paths(folder: Path, kind: dict) -> dict:
+    """Paths of every file a release has. A file that may have any extension is null until it exists."""
+    out = {"dir": str(folder), "exists": folder.is_dir()}
+    for key, pattern in kind.items():
+        if key == "description":
+            continue
+        found = find_file(folder, pattern)
+        out[key] = found if "{" in pattern else str(folder / pattern)
+        out[key + "Exists"] = found is not None
+        if "{" in pattern:  # where a new one goes, such as thumbnail.png
+            out[key + "New"] = str(folder / pattern.replace("{image}", "png").replace("{video}", "mp4"))
+    return out
+
+
+def folder_paths(topic: Path, key: str, spec: dict, types: dict) -> dict:
+    rel = spec["path"]
+    if "{n}" in rel:  # numbered folders, such as shorts/1, shorts/2
+        parent_rel, _, leaf = rel.partition("{n}")
+        parent = child(topic, parent_rel.rstrip("/")) if parent_rel.strip("/") else topic
+        numbered = sorted((d for d in parent.iterdir() if d.is_dir() and d.name.isdigit()),
+                          key=lambda d: int(d.name)) if parent.is_dir() else []
+        kind = types.get(spec.get("type", ""), {})
+        items = [dict(release_paths(d / leaf.strip("/") if leaf.strip("/") else d, kind), number=int(d.name))
+                 for d in numbered]
+        nxt = int(numbered[-1].name) + 1 if numbered else 1
+        out = {"dir": str(parent), "items": items,
+               "next": dict(release_paths(parent / str(nxt), kind), number=nxt)}
+    else:
+        folder = child(topic, rel)
+        if spec.get("type"):
+            out = release_paths(folder, types[spec["type"]])
+        else:
+            out = {"dir": str(folder), "exists": folder.is_dir()}
+    files = spec.get("files")
+    if isinstance(files, dict):
+        for name, rel_file in files.items():
+            out[name] = str(Path(out["dir"]) / rel_file)
+            out[name + "Exists"] = (Path(out["dir"]) / rel_file).exists()
+    elif isinstance(files, str):  # numbered files, such as raw/1.mp4, raw/2.mov
+        stem, _, ext = files.rpartition(".")
+        exts = VIDEO_EXTS if ext == "{video}" else IMAGE_EXTS if ext == "{image}" else {"." + ext.lower()}
+        folder = Path(out["dir"])
+        out["files"] = [str(p) for p in sorted(folder.iterdir(), key=number_key)
+                        if p.suffix.lower() in exts and (stem != "{n}" or p.stem.isdigit())] if folder.is_dir() else []
+    max_seconds = thresholds().get(key, {}).get("maxSeconds")
+    if max_seconds:
+        out["maxSeconds"] = max_seconds
+    return out
+
+
 def paths(name: str) -> dict:
+    s = structure()
     topic = topic_dir(name)
-    raw, youtube, shorts = child(topic, "raw"), child(topic, "youtube"), child(topic, "shorts")
-    raw_clips = sorted((p for p in raw.iterdir() if p.suffix.lower() in VIDEO_EXTS), key=number_key) if raw.is_dir() else []
-    short_dirs = sorted((d for d in shorts.iterdir() if d.is_dir() and d.name.isdigit()), key=lambda d: int(d.name)) if shorts.is_dir() else []
-    next_short = (int(short_dirs[-1].name) + 1) if short_dirs else 1
-    return {
-        "videosDir": str(topic.parent),
-        "topic": topic.name,
-        "topicDir": str(topic),
-        "exists": topic.is_dir(),
-        "rawDir": str(raw),
-        "rawClips": [str(p) for p in raw_clips],
-        "youtubeDir": str(youtube),
-        "youtubeVideo": str(youtube / "video.mp4"),
-        "youtubeVideoExists": (youtube / "video.mp4").exists(),
-        "youtubeThumbnail": find_image(youtube, "thumbnail"),
-        "shortsDir": str(shorts),
-        "shorts": [
-            {
-                "number": int(d.name),
-                "dir": str(d),
-                "video": str(d / "video.mp4"),
-                "videoExists": (d / "video.mp4").exists(),
-                "thumbnail": find_image(d, "thumbnail"),
-            }
-            for d in short_dirs
-        ],
-        "nextShortDir": str(shorts / str(next_short)),
-        "workDir": str(child(topic, "work")),
-    }
+    out = {"structure": str(structure_path()), "root": str(root_dir()), "topic": topic.name,
+           "topicDir": str(topic), "exists": topic.is_dir()}
+    for key, spec in s["folders"].items():
+        out[key] = folder_paths(topic, key, spec, s.get("types", {}))
+    return out
+
+
+def release(name: str, which: str, number: str | None) -> dict:
+    info = paths(name)
+    if which == "youtube":
+        return info["youtube"]
+    if which in ("short", "shorts"):
+        shorts = info["shorts"]
+        if number in (None, "next"):
+            return shorts["next"] | {"maxSeconds": shorts.get("maxSeconds")}
+        for item in shorts["items"]:
+            if item["number"] == int(number):
+                return item | {"maxSeconds": shorts.get("maxSeconds")}
+        sys.exit(f"Short {number} does not exist; the next one is {shorts['next']['number']}")
+    sys.exit(f"Unknown release: {which} (youtube or short)")
 
 
 def init(name: str) -> dict:
-    info = paths(name)
-    for key in ("rawDir", "youtubeDir", "shortsDir", "workDir"):
-        Path(info[key]).mkdir(parents=True, exist_ok=True)
+    s = structure()
+    topic = topic_dir(name)
+    for spec in s["folders"].values():
+        rel = spec["path"].partition("{n}")[0].rstrip("/") if "{n}" in spec["path"] else spec["path"]
+        child(topic, rel).mkdir(parents=True, exist_ok=True)
     return paths(name)
 
 
 def join_raw(name: str) -> str:
     info = paths(name)
-    clips = info["rawClips"]
+    clips = info["raw"]["files"]
     if not clips:
-        sys.exit(f"No video clips in {info['rawDir']}")
+        sys.exit(f"No video clips in {info['raw']['dir']}")
     if len(clips) == 1:
         return clips[0]
+    out = Path(info["shared"]["video"])
+    if out.exists() and out.stat().st_mtime > max(Path(c).stat().st_mtime for c in clips):
+        return str(out)
     ffmpeg = shutil.which("ffmpeg") or sys.exit("ffmpeg is required")
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate",
          "-of", "json", clips[0]], capture_output=True, text=True, check=True)
     stream = json.loads(probe.stdout)["streams"][0]
     width, height, fps = stream["width"], stream["height"], stream["r_frame_rate"]
-    work = Path(info["workDir"])
-    work.mkdir(parents=True, exist_ok=True)
-    out = work / "raw-joined.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
     inputs, filters = [], []
     for index, clip in enumerate(clips):
         inputs += ["-i", clip]
@@ -156,7 +212,8 @@ def join_raw(name: str) -> str:
     subprocess.run(
         [ffmpeg, "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filters) + ";" + concat,
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "16", "-preset", "medium",
-         "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
+         "-c:a", "aac", "-b:a", "192k", "-map_metadata", "-1", "-fflags", "+bitexact",
+         "-flags:v", "+bitexact", "-flags:a", "+bitexact", str(out)], check=True)
     return str(out)
 
 
@@ -165,7 +222,7 @@ def main() -> None:
         sys.exit(__doc__)
     command = sys.argv[1]
     if command == "topics":
-        root = videos_dir()
+        root = root_dir()
         print(json.dumps(sorted(d.name for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")), indent=2))
         return
     if len(sys.argv) < 3:
@@ -173,6 +230,10 @@ def main() -> None:
     name = sys.argv[2]
     if command == "paths":
         print(json.dumps(paths(name), indent=2))
+    elif command == "release":
+        if len(sys.argv) < 4:
+            sys.exit("release needs TOPIC and youtube or short")
+        print(json.dumps(release(name, sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None), indent=2))
     elif command == "init":
         print(json.dumps(init(name), indent=2))
     elif command == "join-raw":

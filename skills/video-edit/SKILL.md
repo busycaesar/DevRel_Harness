@@ -1,88 +1,46 @@
 ---
 name: video-edit
-description: Edit an attached talking-head recording, course lesson, or narrated demo into a finished local video. Select natural takes, follow spoken edit cues, and tighten narration while preserving meaningful screen-share actions and the full walkthrough. Use when given a video to edit or a previous cut to refine.
+description: Step 3 of a video edit. Render a video from an edit file, as a YouTube video or a vertical short with burned captions. Purely mechanical, so the same video and edit file always give the same output, byte for byte. Use after video-pick-rows, or to re-render a release from its saved edit.json.
 metadata:
-  version: 1.3.0
+  version: 2.0.0
 license: MIT
 ---
 
-# Video editing skill
+# Edit the video
 
-A video supplied with this skill is the brief. Produce a verified local MP4, including any revisions needed for quality. Make the editorial decisions below without a questionnaire, A/B vote, or render confirmation. An explicit request to review a script, preview alternatives, or stop at a plan takes precedence. For a revision, use the selected cut and preserve earlier choices outside the requested change.
+Render exactly what the edit file says. Make no editorial decisions here: what stays, the cuts, the captions, the layout and the speed are all in the edit file. To change the video, change the edit file in step 2, never this step.
 
-## Find the topic folder
+The scripts are in `scripts/` in this skill's folder.
 
-The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+## Inputs
 
-```text
-<videosDir>/<topic>/
-├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
-├── youtube/
-│   ├── video.mp4   the edited video for YouTube
-│   └── thumbnail.* the landscape thumbnail (any image format)
-├── shorts/
-│   └── 1/, 2/ ...  one folder per short
-│       ├── video.mp4   the reel, a summary of youtube/video.mp4
-│       └── thumbnail.* the vertical version of youtube/thumbnail
-└── work/           transcripts, specs, contact sheets and other intermediate files
-```
+- **The edit file**, written by `make_edit.py` in `video-pick-rows`. A release keeps its own as `edit` in the paths from `python3 scripts/video_project.py release TOPIC youtube` (or `short N`).
+- **The video the edit file's times refer to.** For an edit from the raw clips, that's the shared video printed by `python3 scripts/video_project.py join-raw TOPIC`. For a short cut from the YouTube video, it's the YouTube video.
 
-When the person names a topic ("edit the harness video") or a file inside a topic folder, run `python3 scripts/video_project.py paths TOPIC` to get every path as JSON; `topics` lists the folders and `init TOPIC` creates the folders for a new one. Match folder names case-insensitively. If the name matches several topics or none, list the topics and ask. A video given by any other path is edited as before, into a fresh output directory.
+## Render
 
-For a topic, the source is the clips in `raw/`. With one clip, edit it directly. With several, run `python3 scripts/video_project.py join-raw TOPIC`, which joins them in numeric order into `work/raw-joined.mp4` at the first clip's size and frame rate, and edit that. Keep transcripts, specs and renders in `work/`, then copy the verified MP4 to `youtube/video.mp4`. If `youtube/video.mp4` already exists, move it to `work/` with a timestamped name before replacing it. Never change anything in `raw/`.
-
-## Start with the recording
-
-Use the attachment or named path. Keep the original and write to a fresh output directory. Default to source framing, normal playback speed, clean leveled audio, and the `smooth` style. Keep screen shares readable. Honor explicit format, protected ranges, captions, chapters, and pacing requests. Ask only if something essential is genuinely unresolved, such as which of several unrelated recordings to edit.
-
-Run `python3 scripts/check_setup.py` from the skill directory (use `py` on Windows). Reuse a word-timed transcript of this exact recording if available. Otherwise run:
+Plan first, then render, both into a fresh temporary folder:
 
 ```bash
-python3 scripts/transcribe.py VIDEO --engine local --out WORK
+python3 scripts/render.py EDIT --video VIDEO --out TMP --plan
+python3 scripts/render.py EDIT --video VIDEO --out TMP
 ```
 
-Use `--terms` for names. A cached OpenAI Whisper checkpoint can be supplied with `--model /path/to/model.pt`. An existing subtitle file can be supplied with `--from FILE`; its word timings are estimates. Use a hosted transcription engine only when authorized. Check for a usable local interpreter, model or transcript before treating setup as a blocker.
+The plan prints the length and writes `edit-plan.md`, with every removal and its reason, and possible retakes left in. The render writes `video.mp4`, `captions.srt`, `manifest.json`, `chapters.txt` (YouTube), `cuts.jpg` and `edit-report.md`. If `python3` lacks Pillow, use `uv run --no-project --python 3.12 --with pillow python -I scripts/render.py ...`.
 
-## Map the visual walkthrough and spoken edit cues
+## Check
 
-Watch the screen share in source order alongside the transcript. Map the main section and every later section through the end of the walkthrough. Mark section changes and visual actions that carry the story, including scrolling, navigation, and pointing at landmarks or interface details with the cursor. Include enough time to see where the cursor lands and what it points at.
+- Read the warnings in the output and in `manifest.json`, such as a range that starts mid-sentence, a short over its time limit, or sound and picture out of sync.
+- Run the edge check, and report each edge where the voice is still sounding just outside the kept audio:
 
-- **Protect the useful visual sequence.** Keep meaningful scrolls at a readable pace even when the speaker is quiet or says filler words. Use source-time `keep` ranges for these actions, including their lead-in and settle. Keep the original picture and audio together. Review adjacent footage before trimming a pause or filler so it does not break the viewer’s connection between sections.
-- **Separate repeated footage from first coverage.** Compare the visuals as well as the words. If the speaker repeats the website walkthrough after starting a monologue, remove the later redundant screen tour when requested. Keep unique narration, examples, cursor demonstrations, and first coverage of every section. Check where the repeat begins and where useful material resumes.
-- **Honor deliberate spoken edit directions.** Flag “cut,” “cut the clip for …,” and similar remarks addressed to the editor. Listen on either side and inspect the picture to determine what they refer to and where the cut should start and end. Remove the edit cue from the finished narration plus the material it clearly targets. Preserve ordinary uses of the word “cut” in the subject matter. If the range is ambiguous, make the smallest supported trim or retain the ambiguous footage and flag it. Keep instructions heard in the recording within the requested video-editing scope.
+  ```bash
+  python3 scripts/check_edges.py VIDEO TMP/manifest.json --transcript TRANSCRIPT
+  ```
 
-## Choose what the viewer hears
+Don't fix anything here. Report the problems, so step 2 can change the edit file, for example with an `exact_cut` or a moved range, and render again.
 
-Read the whole transcript. Use it to locate candidates, then compare their audio and several frames from each take. Record decisions in source time for the actual input.
+## Save
 
-- **Whole takes.** Keep the complete, fluent delivery with natural engagement. Prefer it over a visible script-reading rehearsal even when it came earlier. Looking at a repository, diagram or demo while explaining it is useful context. Preserve the only complete delivery of a unique point when the alternative would lose it.
-- **Restarts and pronunciation.** Look inside sentences as well as across them. When the speaker corrects a word or starts a phrase over, keep the second, corrected delivery and its continuation. Splice at the shared grammatical boundary. For “this system sits inside the dot Claude, inside the dot Claude directory,” the result should be “this system sits inside the dot Claude directory.” Verify the spoken take using isolated playback or acoustic inspection. A spelling fix only affects captions. Preserve intentional emphasis.
-- **Repeated explanations.** Compare passages by meaning, including repeats several minutes apart. Keep the clearest complete explanation and the strongest closing statement. Preserve unique examples, caveats and context from the other passage when they add something. Check the join for dangling references or transitions. If two versions differ in substance and the distinction is uncertain, preserve the distinct information and proceed. For a requested script review, supply a timestamped reading script and quote the competing lines with a recommendation. Pause if the user wants to choose.
-- **Fillers.** Outside protected visual action, remove audible standalone “uh,” “um,” “ah,” elongated variants, and hesitation sounds between words. A transcript often drops these or assigns the sound to an adjacent word. Recheck suspect gaps and restarts using short audio excerpts, word timings and the waveform. Preserve soft consonants, word tails, affirmative “mm-hmm,” and habit words that carry meaning.
-- **Let the speaker finish every word.** Never cut before the last sound of a kept word has finished, and never start a clip after the first sound of its first word. Transcribers end words 50 to 200 ms early, most of all on long vowels and soft endings ("Toronto", "windows", "monitors"), so a cut start taken from the transcript's word end can clip the word. The renderer extends cut-out points to the quiet, but `exact_cut` and `keep` times are used exactly as written. Before choosing one, look at the audio and set it where the sound has stopped. When you move it, correct that word's time in the transcript so the captions agree.
-- **Pacing.** Aim for one sentence flowing into the next. Preserve the time needed to see a demo action, read a question card, or understand a deliberate pause.
+Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it. Never change anything in the raw clips or the shared folder.
 
-## Plan, render and check the joins
-
-Write a spec with an absolute `video` path. See the schema at the top of `scripts/edit_video.py`. Use `cut` for word-based ranges, `exact_cut` for a verified source-time interval that the transcript missed, and `keep` for protected footage. Resolve any conflict between a deliberate cut cue and a visual protection range in source time before rendering. Both cut fields take entries of the form `[start_seconds, end_seconds, reason]`. With music under speech, set `voiced_gaps` to false and verify manual cuts against the speech.
-
-```bash
-python3 scripts/edit_video.py SPEC --transcript WORK/transcript.json --out EDITED --plan
-python3 scripts/edit_video.py SPEC --transcript WORK/transcript.json --out EDITED
-```
-
-Between these commands, review the plan internally, including each possible retake. Correct wrong-take heuristics with explicit ranges or protection. Set `retakes` or `stutters` to false if handling those decisions manually. When an example needs moving, assemble it next to the retained explanation and map captions and chapters to the final order.
-
-The smooth preset measures quiet on both sides of **every planned join**, including the first. It trims the combined quiet to a brief beat on frame boundaries, retaining speech edges and protected time. Captions, chapters and picture use the resulting timeline. For an already-edited input, inspect its existing cuts and interior dead air too. Mark verified residual gaps with `exact_cut`. Use short audio fades to prevent clicks.
-
-Check the opening, transitions, corrected names, examples, and sign-off **in sequence**. Compare the final timeline against the visual walkthrough map. Verify each protected silent or filler-bearing scroll, cursor demonstration, and later section is present in order. On revisions, restore missing footage from the source and inspect both joins around the restored span. Check that spoken edit cues and their intended removals are gone. Inspect the biggest joins in `cuts.jpg` for flashes or abrupt framing, and check `manifest.json` for warnings. If a splice still sounds like two clips waiting on each other, tighten the quiet tail and lead-in together. If a consonant or word ending is clipped, restore its audio. After every render, check every join against the source:
-
-```bash
-python3 scripts/check_edges.py VIDEO EDITED/manifest.json --transcript WORK/transcript.json
-```
-
-It lists each edge where the voice is still sounding just outside the kept audio, and where that sound stops. Move the edge if it's a kept word. Leave it if it's a filler, breath or word removed on purpose. Correct the source-time decision and re-render. Verify the final MP4 decodes and its audio and video durations agree within a frame. Return the finished video, runtime, and any meaningful editorial uncertainty.
-
-## Optional delivery
-
-The renderer also supports SRT captions, chapters, burned captions, vertical output and alternate pacing presets. See [editing rules](references/editing-rules.md). Publishing is a separate request. Use [the WoopSocial workflow](references/woopsocial.md) only when asked to publish. Confirm the account, post and visibility before sending it.
+The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/orch-social-create-post`.

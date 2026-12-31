@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that no clip in a render starts or stops in the middle of a spoken word.
 
-    python3 scripts/check_edges.py VIDEO OUT/manifest.json [--transcript WORK/transcript.json]
+    python3 scripts/check_edges.py VIDEO OUT/manifest.json [--transcript SHARED/transcript.json]
 
 VIDEO is the source the spec points at. The manifest's "kept_spans" are in source time. For every
 edge where the picture jumps (two kept spans that don't touch), the script measures the source

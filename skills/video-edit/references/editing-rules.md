@@ -1,7 +1,55 @@
 # Editing rules
 
-What `scripts/edit_video.py` does and why. Most numbers come from editors' and tool makers'
-published practice rather than a platform standard; they are defaults to adjust, not laws.
+What `scripts/render.py` does and why. With `"format": "youtube"` it keeps the source framing,
+with optional punch-ins, and writes chapters. With `"format": "short"` it makes a vertical
+1080x1920 video with burned captions. The short behaviour comes first, then the rules both share.
+
+## Short output
+
+- **Ranges** (both formats). Only words inside `ranges` are kept; the gaps between ranges are removed like any
+  other cut, with the usual short beat at the join. Ranges play in source order.
+- **Framing per piece.** Kept pieces are split where a `screen` span starts or ends.
+  - Stacked screen pieces (`screen_cam` set): `screen_focus` is cropped from the frame and
+    scaled to 1080 px wide at the bottom of the 0-1640 area (`layout.picture_h`). The webcam overlay, cropped around
+    `screen_cam_face_y`, fills the rest above it. Any part of the overlay inside the focus is
+    filled with `layout.background`. A focus too tall to leave 480 px for the face stops the
+    render.
+  - Screen pieces without `screen_cam`: the whole frame is scaled to 1080 px wide, with its top
+    edge at `layout.screen_top` (default 26% of the height).
+  - Camera pieces: a full-height crop centred on `focus_x`, scaled to fill 1080x1640 at the top.
+    `focus_spans` gives pieces that start inside a span their own crop centre, so an item shown
+    off to one side stays in frame.
+  - Punch-ins are off by default.
+- **Speed.** `setpts` and `atempo` per piece, so picture and voice stay together and pitch is
+  kept. Captions, the cut sheet and the reported length are all on the sped-up timeline.
+- **Quality.** Pieces are cut near-losslessly (x264 CRF 10). The final pass with captions is
+  x264 CRF 16, preset slow, with AAC audio at 192 kb/s. That's about 5 Mb/s for a 1080x1920 short
+  from a 720p source, so the only softness left is the source's own resolution.
+- **Length.** The plan and the render warn when the short reaches `max_seconds`, which
+  `make_edit.py` sets from `threshold.json`; the pace warning is at 230 words
+  per minute after speed-up, and at 190 for YouTube.
+- **Captions.** Burned in by default: up to two lines of 30 characters (`layout.caption_chars`)
+  at 3.2% of the frame height (`layout.caption_size`). They sit in a band below `picture_h`
+  (1640 px) that no layout puts a face or a screen in, with their bottom edge at
+  `layout.caption_bottom` (95.5% of the height). So the band takes about 15% of the frame, and
+  the picture the rest. Viewers find a taller band distracting. They shrink if a line would be wider than 90% of
+  the frame. A jump between ranges, or a `caption_breaks` time, always starts a new caption,
+  unless its time is in `caption_joins`.
+- **Complete thoughts.** The plan warns when a range starts or ends mid-sentence. That means the
+  word before or after it has no end punctuation and less than 0.8 s of gap. Transcripts run
+  sentences together, so read each warning and decide; don't trust the punctuation alone.
+- **Clip edges.** A clip never starts inside a word that was not picked. Clip ends keep their
+  natural tail, because transcripts often end a word before its last sound. That extension does
+  not apply to times you set by hand: a `ranges` end, an `exact_cut` start or a `keep` edge is
+  used exactly. Put those where the audio has gone quiet, not at the transcript's word end, and
+  run `scripts/check_edges.py` after the render. It reports every edge where the voice is still
+  sounding just outside the clip, and where that sound stops.
+- **Files.** `captions.srt` is written too. Chapters are written for YouTube only.
+- **Repeatable.** Every encode uses fixed settings and writes no timestamps or encoder tags, so
+  the same video and edit file give the same files, byte for byte, on the same ffmpeg version.
+
+Most of the numbers below come from editors' and tool makers' published practice rather than a
+platform standard; they are defaults to adjust, not laws.
 
 ## Styles
 
@@ -32,11 +80,6 @@ The smooth preset also checks the combined quiet handles after all planned remov
   early. Every cut-out point moves forward until the audio has been quiet (the room's noise
   floor plus 6 dB) for 30 ms, up to 250 ms; every cut-in point moves back the same way, up to
   200 ms, and never closer than 100 ms before the word. Edges never move into a word.
-- **Every word finishes.** That extension applies to cuts found from the transcript. An
-  `exact_cut` or `keep` time is used as written, so put it where the audio is quiet, not at the
-  transcript's word end: long vowels and soft endings ("Toronto", "monitors") sound on for up to
-  200 ms after it. `scripts/check_edges.py` reports any edge where the voice continues just
-  outside the kept audio, and where it stops.
 - **By eye.** Black frames and shot changes are detected once. A title card inside a removed
   gap goes entirely; a shot change within half a second of a kept edge moves the edge past it,
   so no stray frames of a card or another angle flash by.
@@ -73,7 +116,7 @@ The pattern matcher favors the later attempt for local restarts. Compare full ta
   way ("It was great. It was fun.") are never cut automatically; they're listed in the plan as
   possible retakes for editorial review before rendering.
 
-## Punch-ins
+## Punch-ins (camera parts only, off by default)
 
 Switching between the full frame and a slight punch-in makes a jump cut read as an edit. The
 script switches at every cut that removed a second or more, and otherwise only after 4 seconds
@@ -99,13 +142,7 @@ short-form apps are widely measured to play at.
 - **`captions.srt` every time**, for uploading in YouTube Studio: at most 2 lines of 42
   characters, 1 to 7 seconds each, captions left up long enough to read, gaps under 0.3 s
   closed, two frames between captions. Lines don't break after a small word or inside a name.
-- **Burned in** (`"burn": true`, on by default for vertical): white bold text with an outline of
-  8% of the font size and a soft shadow, centred, 4.2% of the frame height (one line of 32
-  characters in vertical). Not together with an uploaded SRT on the same YouTube video.
+- **Burned in** (`"burn": true`, on by default for shorts): white bold text with an outline of
+  8% of the font size and a soft shadow, centred, 3.2% of the frame height. Not together with an
+  uploaded SRT on the same video.
 - **Names:** pass them to `transcribe.py --terms` and fix the rest with `"replace"`.
-
-## Chapters
-
-YouTube shows chapters when the description lists timestamps with the first at 0:00, at least
-three in order, each at least 10 seconds long. Write them in the original video's times; the
-script moves them to the edited timeline and warns when one gets too short.

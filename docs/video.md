@@ -1,63 +1,92 @@
 # Video
 
-Four skills turn a raw recording into a YouTube video, Shorts and thumbnails. They run locally with Python and ffmpeg, and Claude picks them up from what you ask.
+Skills that turn raw recordings into a YouTube video, shorts and thumbnails. They run locally with Python and ffmpeg.
 
-| Skill | What it does |
+| Skill or command | What it does |
 |---|---|
-| [`video-edit`](../skills/video-edit/) | Edits a recording into a finished MP4 |
-| [`video-cut-reel`](../skills/video-cut-reel/) | Cuts a captioned vertical 9:16 reel from a longer video |
+| `/orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
+| [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
+| [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
+| [`video-edit`](../skills/video-edit/) | Step 3: renders a video from an edit file |
 | [`video-pick-frame`](../skills/video-pick-frame/) | Exports real stills of the speaker for a thumbnail |
 | [`video-create-thumbnail`](../skills/video-create-thumbnail/) | Designs a finished thumbnail from a still you supply |
 
 ## Topic folders
 
-Each video gets its own folder under `videosDir` (see [Setup](setup.md#video-folder)):
+Each video topic, such as `harness` or `desk-setup`, has its own folder. The whole layout is described in one file, [`video-structure.json`](../video-structure.json), at the repo root:
 
 ```text
-<videosDir>/<topic>/
-├── raw/            1.mp4, 2.mov, ... recorded clips, joined in numeric order (any video format)
-├── youtube/
-│   ├── video.mp4   the edited video for YouTube
-│   └── thumbnail.* the landscape thumbnail
-├── shorts/
-│   └── 1/, 2/ ...  one folder per short
-│       ├── video.mp4   the reel
-│       └── thumbnail.* the vertical cover
-└── work/           transcripts, specs, contact sheets and drafts
+<root>/<topic>/
+├── raw/            1.mp4, 2.mp4, ... recorded clips, in order
+├── shared/         made once from the raw clips, used by every step
+│   ├── raw.mp4         the raw clips joined, when there is more than one
+│   ├── transcript.json, transcript.txt
+│   ├── table.json, table.md
+│   └── frames/         a still for every row
+├── youtube/        a release
+└── shorts/
+    └── 1/, 2/ ...  a release each
 ```
 
-Ask by topic, such as "edit the harness video" or "make a short for desk-setup". Topic names match loosely, so "desk", "Desk Setup" and "desk-setup" find the same folder. You can also name any file directly, such as "edit walkthrough.mp4".
+A **release** is one finished video: `video.mp4`, `thumbnail.<image>`, and the files that made it, `edit.json`, `captions.srt` and `manifest.json`. A short's thumbnail is the vertical version of the YouTube one, with the same text and images. Shorts are limited to `shorts.maxSeconds` in [`threshold.json`](../threshold.json).
 
-The skills never change anything in `raw/`. Before replacing a `video.mp4` or a thumbnail, they move the old one to `work/` with a timestamped name.
-
-`scripts/video_project.py` resolves the paths:
+No skill writes a folder or file name itself. They all ask `video_project.py` for paths, so to change the layout, edit `video-structure.json` and nothing else. Its `root` is where your videos are, `~/Videos/OBS` by default; set `VIDEO_ROOT` to use another folder on one machine.
 
 ```bash
-python3 scripts/video_project.py topics           # list topics
-python3 scripts/video_project.py paths harness    # every path for a topic, as JSON
-python3 scripts/video_project.py init new-topic   # create the folders for a new topic
-python3 scripts/video_project.py join-raw harness # join raw clips into work/raw-joined.mp4
+python3 skills/video-edit/scripts/video_project.py topics                # list topics
+python3 skills/video-edit/scripts/video_project.py paths harness         # every path for a topic, as JSON
+python3 skills/video-edit/scripts/video_project.py release harness short next   # the paths for a new short
+python3 skills/video-edit/scripts/video_project.py init new-topic        # create the folders for a new topic
+python3 skills/video-edit/scripts/video_project.py join-raw harness      # join the raw clips into the shared video
 ```
 
-## Edit a recording
+Topic names match loosely, so "desk", "Desk Setup" and "desk-setup" find the same folder. Nothing in `raw/` is ever changed.
 
-**Ask:** "Edit the harness video" or "edit walkthrough.mp4".
+## Make a video
 
-`video-edit` makes the editorial decisions itself and delivers a checked MP4. It doesn't ask a questionnaire or wait for a render confirmation. If you ask to review the script or stop at the plan, it does that instead.
+```txt
+/orch-video-create youtube harness
+/orch-video-create short harness make it about the guards
+/orch-video-create short harness --from youtube 3
+```
 
-1. Checks the machine with `check_setup.py`.
-2. Transcribes with word timestamps.
-3. Maps the screen-share walkthrough, so meaningful scrolls and cursor moves are kept.
-4. Follows spoken edit cues, such as "cut that", and removes the cue and what it points at.
-5. Chooses what the viewer hears:
-   - **Whole takes:** keeps the complete, fluent delivery.
-   - **Restarts:** keeps the corrected second delivery and splices at the shared boundary.
-   - **Repeats:** keeps the clearest explanation, along with any unique examples from the other.
-   - **Fillers:** removes audible "uh", "um" and hesitation sounds, checked against the audio.
-6. Plans and renders with `edit_video.py`, then tightens every join.
-7. Checks the opening, joins and sign-off, and that audio and video lengths agree.
+The source is the raw clips unless you say `--from youtube`. For shorts, you can give how many you want; without a number, it suggests one from the topics and their lengths.
 
-### Styles
+`/orch-video-create` runs three steps in order:
+
+| Step | Skill | Input | Output | Judgment |
+|---|---|---|---|---|
+| 1 | `video-create-table` | The raw clips, or the YouTube video | The transcript, the table and the frames | None: mechanical |
+| 2 | `video-pick-rows` | The table | The edit file | All of it |
+| 3 | `video-edit` | The video and the edit file | The finished video | None: mechanical |
+
+Steps 1 and 3 are mechanical, so they repeat exactly: the same video always gives the same table, and the same video and edit file always give the same output, byte for byte. Every decision lives in the edit file. To change a video, change its edit file and render again.
+
+Before rendering, `/orch-video-create` shows you a summary and waits for your OK. After rendering, it checks every edge for clipped words, sends any problem back to step 2, and renders again.
+
+### Step 1: the table
+
+The transcript is made locally with faster-whisper at fixed settings, so it repeats exactly. Each row is one sentence: it ends at sentence punctuation, at a pause over 0.8 seconds, or after 40 words. For every row, the table also measures the picture:
+
+| Column | What it means |
+|---|---|
+| View | `screen` (a shared screen), `camera`, or `mixed`, with the time it switches. Measured from how much of the frame is flat, so check the frame when it matters |
+| Motion | How much of the picture changes: still, some or lots, such as scrolling or typing |
+| Change | When most of the picture changed at once, such as a new page |
+| Frame | A still from the middle of the row |
+
+When Whisper repeats a word in a loop, which it rarely does, the loop is removed and the table says where.
+
+### Step 2: the decisions
+
+- **YouTube:** every row stays except restarts, retakes, spoken edit cues ("cut that") and repeated explanations, each with its reason. On-screen demos are protected from being shortened as pauses. The sections become the YouTube chapters.
+- **Shorts:** for several, it first proposes the set. For each short, it shows you the rows with a suggestion, and you pick by row or by topic, within the shorts limit. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
+
+The decisions go through `make_edit.py`, which writes the edit file: the kept rows, the time ranges they make, every transcript word, and the render settings. Its format is at the top of [`make_edit.py`](../skills/video-edit/scripts/make_edit.py).
+
+### Step 3: the render
+
+[`render.py`](../skills/video-edit/scripts/render.py) follows the edit file. Inside the kept rows it still tightens pauses, and cuts fillers ("um", "uh"), stutters and retakes, as the style says:
 
 | | smooth (default) | youtube | tight | podcast |
 |---|---|---|---|---|
@@ -69,56 +98,16 @@ python3 scripts/video_project.py join-raw harness # join raw clips into work/raw
 | Punch-in | off | 1.10x | 1.15x | off |
 | Loudness | -14 LUFS | -14 LUFS | -14 LUFS | -16 LUFS |
 
-### Edit spec
+- **YouTube:** the source size and framing, `captions.srt` and `chapters.txt`.
+- **Short:** 1080x1920 with burned captions. A screen share with a webcam overlay is stacked: your face cam on top and the part of the screen that matters below. Camera parts are a steady crop on you. Captions sit in their own band at the bottom, so they never cover your face or the screen.
 
-The agent writes an `edit.json` and runs:
+Every render also writes `manifest.json`, which records which parts of the source were kept, plus `cuts.jpg` and `edit-report.md` for checking. The rules for pauses, audio, framing and captions are in [`editing-rules.md`](../skills/video-edit/references/editing-rules.md).
 
-```bash
-python3 scripts/edit_video.py edit.json --transcript work/transcript.json --out edited/ --plan
-python3 scripts/edit_video.py edit.json --transcript work/transcript.json --out edited/
-```
+## Shorts from the YouTube video
 
-The keys you're most likely to need:
+With `--from youtube`, step 1 doesn't transcribe again. It converts the shared table to the YouTube video's time, using the YouTube video's `manifest.json`, and steps 2 and 3 work on the YouTube video.
 
-| Key | What it does |
-|---|---|
-| `cut` | Word-based ranges to remove, as `[start, end, reason]` |
-| `exact_cut` | A checked source-time interval the transcript missed |
-| `keep` | Protected ranges that are never cut |
-| `replace` | Fixes misheard names in the captions |
-| `style` | `smooth`, `youtube`, `tight` or `podcast` |
-| `captions` | `{"srt": true, "burn": false}` |
-| `chapters` | `[[0, "Intro"], [95.0, "How it works"]]` |
-| `format` | `source`, or `vertical` for 1080x1920 |
-
-The full schema is at the top of [`edit_video.py`](../skills/video-edit/scripts/edit_video.py). Thresholds and the audio chain are in [`editing-rules.md`](../skills/video-edit/references/editing-rules.md).
-
-### Output
-
-- **`edited.mp4`:** H.264 and AAC at the source resolution and frame rate, with frame-exact cuts and levelled audio.
-- **`captions.srt`:** timed to the edit.
-- **`chapters.txt`:** YouTube chapters, starting at 0:00.
-- **`cuts.jpg`, `edit-report.md`, `manifest.json`:** the biggest joins, every removal with its reason, and warnings.
-
-For a topic, the finished video is copied to `youtube/video.mp4`.
-
-## Cut a reel
-
-**Ask:** "Make a short for the harness video" or "make a reel from walkthrough.mp4".
-
-You decide what the reel says, and `video-cut-reel` handles the cutting, framing, captions and checks:
-
-1. Transcribes the video and maps its layout and sections.
-2. Shows you the full script with timings, plus a suggested selection.
-3. Applies your picks and reports the length, until you approve.
-4. Reads the planned script on its own and flags gaps.
-5. Renders, then transcribes the finished reel to check it.
-
-By default the reel is 1080x1920, under 60 seconds, at 1.25x speed, in the `smooth` style, with burned captions.
-
-**Layout:** each part shows what the source shows at that moment. A screen share with a webcam overlay is stacked: your face cam enlarged on top, and the part of the screen that matters below. Camera parts are a steady crop on the speaker. Captions sit in their own band at the bottom, so they never cover the face or the screen.
-
-For a topic, the reel is cut from `youtube/video.mp4` and saved as the next `shorts/N/video.mp4`. The spec schema is at the top of [`cut_reel.py`](../skills/video-cut-reel/scripts/cut_reel.py).
+For several shorts, step 2 first proposes the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Once you approve it, you pick each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is transcribed again to check that it sounds right.
 
 ## Pick a thumbnail frame
 
@@ -135,4 +124,4 @@ For a topic, the reel is cut from `youtube/video.mp4` and saved as the next `sho
 - **Landscape (1920x1080):** the title over a softly blurred topic image on the left, and you cut out on the right with a tight white glow.
 - **Short (1080x1920):** the vertical version, reusing the same portrait, title and topic image.
 
-It never regenerates or reshapes your face. It exports the finished PNG and the transparent cutout. For a topic, they go to `youtube/thumbnail.png` and `shorts/N/thumbnail.png`.
+It never regenerates or reshapes your face. It saves the finished PNG as the release's thumbnail.

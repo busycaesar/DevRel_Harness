@@ -9,22 +9,10 @@ Use the requested cut or recording. If both the edit and its source are availabl
 
 ## Topic folders
 
-The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+When the person names a topic, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, run from this skill's folder. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
 
-```text
-<videosDir>/<topic>/
-├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
-├── youtube/
-│   ├── video.mp4   the edited video for YouTube
-│   └── thumbnail.* the landscape thumbnail (any image format)
-├── shorts/
-│   └── 1/, 2/ ...  one folder per short
-│       ├── video.mp4   the reel, a summary of youtube/video.mp4
-│       └── thumbnail.* the vertical version of youtube/thumbnail
-└── work/           transcripts, specs, contact sheets and other intermediate files
-```
+Scan the YouTube video (`youtube.video`) first, and use the raw clips (`raw.files`) for the same moment at better quality or for unused footage. The shared table's frames (`shared.frames`) are a quick first look. Save contact sheets and candidate stills in a fresh temporary folder. The chosen still is an input for `video-create-thumbnail`, not the thumbnail itself, so don't save it as a release's thumbnail.
 
-When the person names a topic, read `videosDir` from the config and look in `<videosDir>/<topic>/`, matching folder names case-insensitively. Scan `youtube/video.mp4` first, and use the clips in `raw/` for the same moment at better quality or for unused footage. Save contact sheets and candidate stills in `work/`. The chosen still is an input for `video-create-thumbnail`, not the thumbnail itself, so don't write it to `youtube/thumbnail.*`.
 
 ## Choose the expression
 

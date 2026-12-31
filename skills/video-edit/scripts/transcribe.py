@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Transcribe a video with word-level timestamps.
 
-    python3 scripts/transcribe.py VIDEO --out work/            # pick the best route available
+    python3 scripts/transcribe.py VIDEO --out DIR              # pick the best route available
     python3 scripts/transcribe.py VIDEO --engine local --model small
     python3 scripts/transcribe.py VIDEO --engine groq          # needs GROQ_API_KEY
     python3 scripts/transcribe.py VIDEO --engine openai        # needs OPENAI_API_KEY
     python3 scripts/transcribe.py VIDEO --from captions.srt    # an existing SRT or VTT file
 
-Writes work/transcript.json (every word with start and end in seconds, plus sentences) and
-work/transcript.txt (one timestamped line per sentence, compact enough for an agent to read
+Writes DIR/transcript.json (every word with start and end in seconds, plus sentences) and
+DIR/transcript.txt (one timestamped line per sentence, compact enough for an agent to read
 a whole hour).
 
 Routes, in the order "auto" tries them:
@@ -155,8 +155,10 @@ def via_whisper(src, model_size, prompt):
     except ImportError:
         sys.exit("Install faster-whisper or openai-whisper for local transcription, or use --from.")
     model = whisper.load_model(model_size, device="cpu")
+    # temperature 0 with no retries and a fixed beam: the same audio always gives the same words
     result = model.transcribe(src, fp16=False, word_timestamps=True, initial_prompt=prompt,
-                              condition_on_previous_text=False)
+                              condition_on_previous_text=False, temperature=0.0, beam_size=5,
+                              hallucination_silence_threshold=2.0)
     words = [{"w": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
              for seg in result["segments"] for w in seg.get("words", []) if w["word"].strip()]
     return words, f"Whisper ({os.path.basename(model_size)})"
@@ -174,11 +176,15 @@ def via_local(src, model_size, tmp, prompt):
     audio = pcm16k(mp3)  # decoded by ffmpeg, so faster-whisper's own decoder (PyAV) is never needed
     print(f"  transcribing locally with faster-whisper '{model_size}' (first run downloads the model)...",
           flush=True)
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
+    model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4)
     # voice detection skips long silences, where Whisper otherwise invents words ("Thank you.")
+    # Temperature 0 with no retries, a fixed beam and a fixed thread count: the same audio always
+    # gives the same words. (Whisper's retries at higher temperatures are random, and they can drop
+    # whole sentences.) A rare repeat loop is collapsed afterwards by collapse_loops().
     segments, info = model.transcribe(audio, word_timestamps=True, vad_filter=True,
                                       vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
-                                      initial_prompt=prompt, condition_on_previous_text=False)
+                                      initial_prompt=prompt, condition_on_previous_text=False,
+                                      temperature=0.0, beam_size=5, hallucination_silence_threshold=2.0)
     words = []
     total = info.duration or 1
     last = 0
@@ -202,6 +208,29 @@ def merge_fragments(words):
         else:
             out.append(w)
     return out
+
+
+def collapse_loops(words, min_repeats=4):
+    """Whisper sometimes repeats a word or two in a loop ("uh, the, uh, the, uh, the ..."). Keep the
+    first time and drop the repeats, so the loop isn't taken for speech. Returns the words and a
+    note per repair."""
+    key = [re.sub(r"[^\w']", "", w["w"].lower()) for w in words]
+    out, notes, i = [], [], 0
+    while i < len(words):
+        for n in (1, 2, 3):
+            gram, k = key[i:i + n], 1
+            while len(gram) == n and all(gram) and key[i + k * n:i + (k + 1) * n] == gram:
+                k += 1
+            if k >= min_repeats:
+                out += words[i:i + n]
+                notes.append({"start": words[i]["start"], "end": words[i + k * n - 1]["end"],
+                              "repeated": " ".join(w["w"] for w in words[i:i + n]), "times": k})
+                i += k * n
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out, notes
 
 
 def sentences(words, max_gap=0.8, max_len=45):
@@ -228,7 +257,7 @@ def stamp(t):
 def main():
     ap = argparse.ArgumentParser(description="Transcribe a video with word timestamps.")
     ap.add_argument("video")
-    ap.add_argument("--out", default="work")
+    ap.add_argument("--out", required=True)
     ap.add_argument("--engine", choices=["auto", "local", "groq", "openai"], default="auto")
     ap.add_argument("--model", default="small", help="faster-whisper model: tiny, base, small, medium, large-v3")
     ap.add_argument("--from", dest="subs", help="use an existing .srt or .vtt transcript instead")
@@ -247,10 +276,13 @@ def main():
             prompt = FILLER_PROMPT + (f" Names and terms: {a.terms}." if a.terms else "")
             words, source = (via_local(a.video, a.model, tmp, prompt) if engine == "local"
                              else via_api(a.video, engine, tmp, prompt))
-    words = merge_fragments(words)
+    words, loops = collapse_loops(merge_fragments(words))
+    for note in loops:
+        print(f"  repaired a repeat loop at {stamp(note['start'])}: \"{note['repeated']}\" x{note['times']}",
+              flush=True)
     sents = sentences(words)
-    data = {"source": source, "video": os.path.abspath(a.video), "duration": duration(a.video),
-            "words": words, "sentences": sents}
+    data = {"source": source, "video": os.path.basename(a.video), "duration": duration(a.video),
+            "words": words, "sentences": sents, "repairs": loops}
     with open(os.path.join(a.out, "transcript.json"), "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False)
     with open(os.path.join(a.out, "transcript.txt"), "w", encoding="utf-8") as fh:

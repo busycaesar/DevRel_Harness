@@ -9,22 +9,10 @@ Use the following prompt as the default style. Follow the user's current overrid
 
 ## Topic folders
 
-The person keeps every video in one folder, set as `videosDir` in `~/.config/video-editing-skills/config.json` (or the file named by `$VIDEO_EDITING_CONFIG`). Each video topic, such as `desk-setup` or `harness`, has its own folder:
+When the person names a topic, get its paths with `python3 ../video-edit/scripts/video_project.py paths TOPIC`, run from this skill's folder. Never write a folder or file name yourself: every path comes from that JSON, which follows `video-structure.json`. If the name matches several topics or none, list the topics (`topics`) and ask.
 
-```text
-<videosDir>/<topic>/
-├── raw/            1.mp4, 2.mov, ... recorded clips, in numeric order (any video format)
-├── youtube/
-│   ├── video.mp4   the edited video for YouTube
-│   └── thumbnail.* the landscape thumbnail (any image format)
-├── shorts/
-│   └── 1/, 2/ ...  one folder per short
-│       ├── video.mp4   the reel, a summary of youtube/video.mp4
-│       └── thumbnail.* the vertical version of youtube/thumbnail
-└── work/           transcripts, specs, contact sheets and other intermediate files
-```
+Save the landscape thumbnail as the YouTube release's thumbnail: `youtube.thumbnail` if one exists, otherwise `youtube.thumbnailNew`. A short's cover is the vertical version of the YouTube thumbnail, with the same text and images: reuse its portrait, title and topic image, and save it as that short's thumbnail (`thumbnail` or `thumbnailNew` in `shorts.items`). If the person doesn't say which short, use the newest one without a thumbnail. Keep the transparent cutout and drafts in a fresh temporary folder. Ask before replacing an existing thumbnail.
 
-When the person names a topic, read `videosDir` from the config and work in `<videosDir>/<topic>/`, matching folder names case-insensitively. Save the landscape thumbnail as `youtube/thumbnail.png`. Save a Shorts cover as `shorts/N/thumbnail.png`, as the vertical version of `youtube/thumbnail.*`: reuse its portrait, title and topic image. If the person doesn't say which short, use the newest `shorts/N/` that has no thumbnail yet. Keep the transparent cutout and drafts in `work/`. Before replacing an existing thumbnail, move it to `work/` with a timestamped name.
 
 # YouTube thumbnail prompt
 

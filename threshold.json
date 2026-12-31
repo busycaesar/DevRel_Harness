@@ -1,0 +1,10 @@
+{
+  "shorts": {
+    "description": "The longest a short may be, in seconds",
+    "maxSeconds": 90
+  },
+  "carousel": {
+    "description": "The most slides a carousel may have",
+    "maxSlides": 15
+  }
+}

@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Edit a talking-head video: cut pauses, fillers, stutters and retakes, add punch-ins on jump
-cuts, clean and level the audio, and write captions and chapters.
+"""Step 3 of a video edit: render a video from an edit file. Purely mechanical: the same video and
+the same edit file always give the same output, byte for byte, on the same ffmpeg version.
 
-    python3 scripts/edit_video.py edit.json --transcript work/transcript.json --out edited/ --plan
-    python3 scripts/edit_video.py edit.json --transcript work/transcript.json --out edited/
+    python3 render.py EDIT.json --video VIDEO --out DIR --plan     # the plan only, no render
+    python3 render.py EDIT.json --video VIDEO --out DIR            # DIR/video.mp4 and its files
 
-edit.json (the agent writes it; every key except "video" is optional):
+The edit file is the whole recipe. make_edit.py writes it from step 2's decisions; nobody needs to
+write it by hand. Every key except "words" is optional:
 {
-  "video": "lesson.mp4",
-  "style": "smooth",                    # or "youtube", "tight" (fast, social) or "podcast" (gentle, no punch-ins)
+  "format": "youtube",                  # or "short": vertical 1080x1920 with burned captions
+  "words": [{"w": "Hello", "start": 0.5, "end": 0.8}, ...],  # the transcript, in VIDEO's time
+  "ranges": [[62.0, 88.5], [140.2, 171.0]],  # what to keep, in story order (default: everything)
+  "speed": 1.0,                         # 1.0 to 1.25; picture and voice together, pitch kept
+  "max_seconds": 90,                    # warn when the result is this long or longer
+  "chapters": [[0, "Intro"], [95.0, "How the camera works"]],  # youtube: mapped to the edit
+  "style": "smooth",                    # or "youtube", "tight" (fast, social) or "podcast" (gentle)
   "pauses": {"max": 0.5},               # override the style's pause limit
   "fillers": ["um", "uh", "er", "erm", "hmm"],
   "extra_fillers": [],                  # opt-in: "like", "so", "you know", "basically"
@@ -17,18 +23,28 @@ edit.json (the agent writes it; every key except "video" is optional):
   "exact_cut": [[54.12, 54.62, "audible filler absent from transcript"]],
   "keep": [[300.0, 302.5]],             # protect a range from automatic cuts
   "replace": {"Cyrus Rex": "OSIRIS-REx"},  # fix misheard names in captions
-  "punch_in": 1.10,                     # 0 turns punch-ins off
-  "format": "source",                   # or "vertical" (1080x1920, crop on "focus_x")
-  "focus_x": 0.5,
-  "captions": {"srt": true, "burn": false},
-  "audio": {"denoise": true, "lufs": -14},
-  "chapters": [[0, "Intro"], [95.0, "How the camera works"], [240.0, "What we learned"]]
+  "punch_in": 1.10,                     # youtube: zoom on jump cuts; 0 turns it off
+  "focus_x": 0.5,                       # short, camera parts: horizontal centre of the speaker
+  "focus_spans": [[147.9, 157.5, 0.70]],  # short: another crop centre for pieces starting in a span
+  "screen": [[75.0, 171.0]],            # short: when the screen is shared
+  "screen_cam": [0.744, 0.042, 0.233, 0.331],  # short: the webcam overlay (x, y, w, h of the frame);
+                                        # screen parts then stack the face cam above the screen
+  "screen_focus": [0.27, 0.07, 0.46, 0.55],  # short, stacked: the part of the screen to show
+  "screen_cam_face_y": 0.38,            # short, stacked: vertical centre of the face in the overlay
+  "layout": {"screen_top": 0.26, "background": "0x0b0d10", "picture_h": 1640,
+             "caption_bottom": 0.955, "caption_size": 0.032, "caption_chars": 30},  # short
+  "caption_breaks": [467.95],           # times where a new caption must start
+  "caption_joins": [303.0],             # times of a jump inside one sentence: no new caption
+  "captions": {"srt": true, "burn": false},   # burn defaults to true for a short
+  "audio": {"denoise": true, "lufs": -14}
 }
-Times (cut, keep, chapters) are in the original video; the script maps chapters to the edit.
+All times are in VIDEO's time. Words outside "ranges" are dropped; inside them, pauses, fillers,
+stutters and retakes are tightened as the style says.
 
---plan writes edit-plan.md (every removal with its reason, and possible retakes left for a
-person to decide) without rendering. A render writes edited/edited.mp4, captions.srt,
-chapters.txt, cuts.jpg (frames either side of the cuts), edit-report.md and manifest.json.
+--plan writes edit-plan.md (every removal with its reason, the length, and possible retakes) and
+manifest.json without rendering. A render writes video.mp4, captions.srt, chapters.txt (youtube),
+cuts.jpg (frames either side of the biggest cuts), edit-report.md and manifest.json. The manifest's
+"kept_spans" map VIDEO's time to the result's time.
 Needs ffmpeg (any build) and Pillow (pip install pillow). Standard library otherwise.
 """
 import argparse, array, functools, json, math, os, re, shutil, subprocess, sys, tempfile
@@ -57,6 +73,7 @@ EYE_LINE = 0.38
 SR = 8000              # analysis sample rate (enough to find speech edges, and fast)
 WIN = 0.01             # 10 ms analysis windows
 WARNINGS = []
+BITEXACT = ["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact"]
 
 
 def warn(msg):
@@ -100,6 +117,21 @@ def stamp(t):
     h, rem = divmod(int(t), 3600)
     m, s = divmod(rem, 60)
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def is_short(spec):
+    return spec.get("format", "youtube") == "short"
+
+
+def reel_speed(spec):
+    sp = float(spec.get("speed", 1.0) or 1.0)
+    if not 1.0 <= sp <= 1.25:
+        sys.exit(f"speed {sp} is outside 1.0 to 1.25")
+    return sp
+
+
+def in_ranges(spec, t):
+    return any(float(a) <= t < float(b) for a, b in spec["ranges"])
 
 
 def clean(w):
@@ -279,7 +311,10 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
     def word_start(i):
         s = words[i]["start"]
         q = quiet_before(db, floor, s, 0.20, words[i - 1]["end"] if i else 0.0) if db else None
-        return min(q if q is not None else s - 0.03, s - PRE_ROLL)
+        t = min(q if q is not None else s - 0.03, s - PRE_ROLL)
+        if i and reason[i - 1] == "outside reel":  # never reach back into a word that was not picked
+            t = min(s, max(t, words[i - 1]["end"]))
+        return t
 
     spans, removed = [], []
     first = kept[0]
@@ -318,6 +353,10 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
         keep_beat = min(target, free)
         cut_s = out_e + keep_beat * 0.6
         cut_e = in_s - keep_beat * 0.4
+        # Only clip starts are limited. Transcripts end words early, so limiting a clip's end at the
+        # next word's start would cut a final "s" ("projects", "conferences").
+        if between and reason[i - 1] == "outside reel":
+            cut_e = min(max(cut_e, words[i - 1]["end"]), words[i]["start"])
         for bs, be in blacks:  # remove a whole title card or black gap, not most of it
             if bs < cut_e and be > cut_s:
                 cut_s, cut_e = min(cut_s, max(out_e, bs)), max(cut_e, min(in_s, be))
@@ -470,18 +509,56 @@ def apply_replace(text, rep):
     return text
 
 
-def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0):
+def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0, breaks=(), joins=()):
     """Captions in output time: at most `lines` lines of `max_chars`, 1 to 7 s, breaking at
     sentence ends and pauses; gaps under 0.3 s closed, 2 frames left between captions."""
-    kept, prev_w = [], None
+    kept, prev_w, prev_i, jumps = [], None, None, set()
     for i, r in enumerate(reason):
         if r is not None:
             continue
         w = words[i]["w"]
-        if (prev_w is None or prev_w[-1:] in ".?!") and w[:1].islower():
+        # a jump to another part of the recording starts a new caption, like a sentence end
+        jump = prev_i is not None and any(reason[k] == "outside reel" for k in range(prev_i + 1, i))
+        if jump and any(abs(words[i]["start"] - float(t)) < 0.6 for t in joins):
+            jump = False  # a jump inside one sentence, joined on purpose
+        if (prev_w is None or prev_w[-1:] in ".?!" or jump) and w[:1].islower():
             w = w[:1].upper() + w[1:]
+        if jump:
+            jumps.add(len(kept) - 1)
         kept.append((to_out(words[i]["start"], spans), to_out(words[i]["end"], spans), w))
-        prev_w = w
+        prev_w, prev_i = w, i
+    # multi-word names become one token first, so a caption break can never split them
+    phrases = [(k.lower().split(), v) for k, v in rep.items() if len(k.split()) > 1]
+    if phrases:
+        merged, j = [], 0
+        while j < len(kept):
+            for key, val in phrases:
+                seg = kept[j:j + len(key)]
+                if len(seg) == len(key) and [clean(x[2]) for x in seg] == [clean(k) for k in key]:
+                    tail = re.sub(r"^[\w']+", "", seg[-1][2].split()[-1])  # keep trailing punctuation
+                    merged.append((seg[0][0], seg[-1][1], val + tail))
+                    jumps_shift = {m for m in jumps if j <= m < j + len(key) - 1}
+                    if jumps_shift:
+                        jumps.add(len(merged) - 1)
+                    j += len(key)
+                    break
+            else:
+                merged.append(kept[j])
+                j += 1
+        if len(merged) != len(kept):  # rebuild jump positions on the merged list
+            starts = {x[0] for k, x in enumerate(kept) if k - 1 in jumps}
+            jumps = {k - 1 for k, x in enumerate(merged) if x[0] in starts and k > 0}
+        kept = merged
+    for t in breaks:  # forced caption breaks (a section intro gets its own caption)
+        ot = to_out(float(t), spans)
+        for k in range(len(kept) - 1):
+            if kept[k][1] <= ot + 0.05 and kept[k + 1][0] >= ot - 0.05:
+                jumps.add(k)
+                if kept[k][2][-1:].isalnum():
+                    kept[k] = (kept[k][0], kept[k][1], kept[k][2] + ".")
+                nx = kept[k + 1]
+                kept[k + 1] = (nx[0], nx[1], nx[2][:1].upper() + nx[2][1:])
+                break
     limit = max_chars * lines
     events, cur = [], []
     for j, (s, e, w) in enumerate(kept):
@@ -489,7 +566,7 @@ def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0):
         nxt = kept[j + 1] if j + 1 < len(kept) else None
         text = " ".join(x[2] for x in cur)
         too_long = nxt is not None and len(text) + 1 + len(nxt[2]) > limit
-        if (nxt is None or w[-1:] in ".?!" or too_long or nxt[0] - e > 0.6 or e - cur[0][0] > 6.0
+        if (nxt is None or w[-1:] in ".?!" or j in jumps or too_long or nxt[0] - e > 0.6 or e - cur[0][0] > 6.0
                 or (w[-1:] in ",;:" and len(text) > limit * 0.6)):
             events.append([cur[0][0], cur[-1][1], apply_replace(text, rep)])
             cur = []
@@ -556,13 +633,13 @@ def font(size):
     return ImageFont.load_default(size)
 
 
-def burn_overlays(events, out_w, out_h, length, tmp):
+def burn_overlays(events, out_w, out_h, length, tmp, caption_bottom=0.955, caption_size=0.032, caption_chars=30):
     """Transparent PNG per caption plus an ffmpeg concat list with the timing."""
     Image, ImageDraw, _ = load_pillow()
     vertical = out_h > out_w
-    size = int(out_h * (0.04 if vertical else 0.042))
+    size = int(out_h * (caption_size if vertical else 0.042))
     f = font(size)
-    bottom = out_h * (0.66 if vertical else 0.92)  # vertical: above the platform buttons and text
+    bottom = out_h * (caption_bottom if vertical else 0.92)  # vertical: below the screen and the face
     stroke = max(2, int(size * 0.08))
     Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0)).save(os.path.join(tmp, "cap-blank.png"))
     listing, t = [], 0.0
@@ -571,12 +648,16 @@ def burn_overlays(events, out_w, out_h, length, tmp):
             listing.append(("cap-blank.png", s - t))
         img = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        lines = split_lines(text, 32 if vertical else 42)
+        lines = split_lines(text, caption_chars if vertical else 42)
+        fs = f
+        widest = max(d.textlength(ln, font=f) for ln in lines)
+        if widest > out_w * 0.9:  # never wider than the frame
+            fs = font(max(24, int(size * out_w * 0.9 / widest)))
         lh = int(size * 1.22)
         top = bottom - lh * len(lines)
         for i, ln in enumerate(lines):
-            d.text((out_w / 2 + 2, top + i * lh + 3), ln, font=f, fill=(0, 0, 0, 130), anchor="ma")
-            d.text((out_w / 2, top + i * lh), ln, font=f, fill=(255, 255, 255, 255), anchor="ma",
+            d.text((out_w / 2 + 2, top + i * lh + 3), ln, font=fs, fill=(0, 0, 0, 130), anchor="ma")
+            d.text((out_w / 2, top + i * lh), ln, font=fs, fill=(255, 255, 255, 255), anchor="ma",
                    stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
         name = f"cap-{n:05d}.png"
         img.save(os.path.join(tmp, name), optimize=True)
@@ -592,16 +673,78 @@ def burn_overlays(events, out_w, out_h, length, tmp):
     return "captions.txt"
 
 
+def chapters_out(spec, spans, length, speed):
+    ch = spec.get("chapters") or []
+    if not ch:
+        return []
+    out = []
+    for t, title in sorted(ch, key=lambda c: float(c[0])):
+        out.append((0.0 if float(t) <= 0.5 else to_out(float(t), spans) / speed, title))
+    out[0] = (0.0, out[0][1])
+    if len(out) < 3:
+        warn("chapters: YouTube needs at least 3")
+    for (a, _), (b, _) in zip(out, out[1:] + [(length, None)]):
+        if b - a < 10:
+            warn(f"chapters: one is under 10 s after editing ({stamp(a)})")
+    return out
+
+
 # ---------- render ----------
 
-def frame_filter(spec, src_w, src_h, zoom):
-    if spec.get("format", "source") == "vertical":
+PICTURE_H = 1640       # camera crop, or face cam + screen focus, fill 0-1640; the caption band is below
+                       # (about 15% of the frame), so the face and the items shown are never captioned
+
+
+def picture_h(spec):
+    return int(spec.get("layout", {}).get("picture_h", PICTURE_H)) // 2 * 2
+
+
+def frame_filter(spec, src_w, src_h, zoom, mode="camera", n=0):
+    if not is_short(spec):  # youtube: the source framing, with an optional punch-in
+        mode = "source"
+    if mode == "screen" and spec.get("screen_cam"):  # face cam on top, the screen's focus below
         ow, oh = VERTICAL
+        bg = spec.get("layout", {}).get("background", "0x0b0d10")
+        x, y, w, h = (float(v) for v in spec["screen_cam"])
+        fx, fy, fw, fh = (float(v) for v in spec.get("screen_focus", [0, 0, 1, 1]))
+        sw, sh_src = int(fw * src_w) // 2 * 2, int(fh * src_h) // 2 * 2
+        sx, sy = int(fx * src_w), int(fy * src_h)
+        sh = int(sh_src * ow / sw) // 2 * 2                       # screen pane height at full width
+        cam_h = (picture_h(spec) - sh) // 2 * 2                           # the face cam gets the rest
+        if cam_h < 480:
+            sys.exit(f"screen_focus is too tall for the stack ({sh} px); make it wider or shorter")
+        cw = int(w * src_w) // 2 * 2
+        ch = min(int(h * src_h), int(cw * cam_h / ow)) // 2 * 2
+        face = float(spec.get("screen_cam_face_y", 0.38)) * h * src_h
+        cx = int(x * src_w)
+        cy = int(y * src_h + min(max(face - ch / 2, 0), h * src_h - ch))
+        # cover the overlay where it overlaps the focus, so the face isn't shown twice
+        ox0, oy0 = max(x, fx), max(y, fy)
+        ox1, oy1 = min(x + w, fx + fw), min(y + h, fy + fh)
+        box = ""
+        if ox1 > ox0 and oy1 > oy0 and spec.get("layout", {}).get("hide_cam_in_screen", True):
+            box = (f"drawbox=x={int((ox0 - fx) / fw * ow)}:y={int((oy0 - fy) / fh * sh)}:"
+                   f"w={int((ox1 - ox0) / fw * ow) + 2}:h={int((oy1 - oy0) / fh * sh) + 2}:color={bg}:t=fill,")
+        return (f"split=2[sa{n}][sb{n}];[sa{n}]crop={cw}:{ch}:{cx}:{cy},scale={ow}:{cam_h}:flags=lanczos[cam{n}];"
+                f"[sb{n}]crop={sw}:{sh_src}:{sx}:{sy},scale={ow}:{sh}:flags=lanczos,{box}setsar=1[scr{n}];"
+                f"[cam{n}][scr{n}]vstack=inputs=2,pad={ow}:{oh}:0:0:color={bg},setsar=1")
+    if mode == "screen":  # the whole frame, fitted to the width, never cropped
+        ow, oh = VERTICAL
+        lay = spec.get("layout", {})
+        fh = int(src_h * ow / src_w) // 2 * 2
+        top = int(min(max(float(lay.get("screen_top", 0.26)) * oh, 0), oh - fh)) // 2 * 2
+        bg = lay.get("background", "0x0b0d10")
+        return (f"scale={ow}:{fh}:flags=lanczos,pad={ow}:{oh}:0:{top}:color={bg},setsar=1")
+    if mode == "camera":  # short, camera: a crop that fills the top, captions below it
+        ow, oh = VERTICAL
+        bg = spec.get("layout", {}).get("background", "0x0b0d10")
+        ph = picture_h(spec)
         ch = int(src_h / zoom) // 2 * 2
-        cw = int(ch * ow / oh) // 2 * 2
+        cw = int(ch * ow / ph) // 2 * 2
         x = int(min(max(float(spec.get("focus_x", 0.5)) * src_w - cw / 2, 0), src_w - cw))
         y = int(min(max(EYE_LINE * src_h * (1 - 1 / zoom), 0), src_h - ch))
-        return f"crop={cw}:{ch}:{x}:{y},scale={ow}:{oh}:flags=lanczos,setsar=1"
+        return (f"crop={cw}:{ch}:{x}:{y},scale={ow}:{ph}:flags=lanczos,"
+                f"pad={ow}:{oh}:0:0:color={bg},setsar=1")
     if zoom <= 1.001:
         return "setsar=1"
     cw, ch = int(src_w / zoom) // 2 * 2, int(src_h / zoom) // 2 * 2
@@ -633,9 +776,37 @@ def zoom_plan(spans, spec, scenes, blacks=()):
     return zooms
 
 
+def screen_at(spec, s, e):
+    mid = (s + e) / 2
+    return any(float(a) <= mid < float(b) for a, b in spec.get("screen", []))
+
+
+def split_for_framing(spans, zooms, spec):
+    """Split kept pieces where the screen share starts or stops, so each piece has one framing."""
+    marks = sorted({float(t) for r in spec.get("screen", []) for t in r})
+    pieces = []
+    for (s, e), z in zip(spans, zooms):
+        cuts = [s] + [t for t in marks if s + 0.04 < t < e - 0.04] + [e]
+        for a, b in zip(cuts, cuts[1:]):
+            pieces.append((a, b, z, "screen" if screen_at(spec, a, b) else "camera"))
+    return pieces
+
+
+def focus_at(spec, t):
+    """Camera crop centre for a piece starting at source time t: the first "focus_spans" entry
+    [start, end, focus_x] that holds t, otherwise "focus_x"."""
+    for a, b, x in spec.get("focus_spans", []):
+        if float(a) - 0.05 <= t < float(b):
+            return float(x)
+    return float(spec.get("focus_x", 0.5))
+
+
 def render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp, chunk=60):
     """One ffmpeg pass per group of pieces (trim and concat in a single filter graph):
     frame-exact, so sound and picture stay together however many cuts there are."""
+    speed = reel_speed(spec)
+    pieces = split_for_framing(spans, zooms, spec)
+    spans = [(a, b) for a, b, _, _ in pieces]
     parts = []
     groups = [list(range(i, min(i + chunk, len(spans)))) for i in range(0, len(spans), chunk)]
     for gi, idx in enumerate(groups):
@@ -645,16 +816,22 @@ def render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp, chunk=60):
         for n, i in enumerate(idx):
             s, e = spans[i][0] - seek, spans[i][1] - seek
             d = e - s
-            graph.append(f"[0:v]trim=start={s:.6f}:end={e:.6f},setpts=PTS-STARTPTS,"
-                         f"{frame_filter(spec, src_w, src_h, zooms[i])}[v{n}]")
+            mode = pieces[i][3]
+            frames = max(1, round(d / speed * fps))  # whole output frames; audio cut to match
+            od = frames / fps
+            graph.append(f"[0:v]trim=start={s:.6f}:end={e:.6f},setpts=(PTS-STARTPTS)/{speed:.4f},fps={fps:.6f},"
+                         f"tpad=stop_mode=clone:stop=2,trim=end_frame={frames},setpts=PTS-STARTPTS,"
+                         f"{frame_filter(dict(spec, focus_x=focus_at(spec, spans[i][0])), src_w, src_h, 1.0 if mode == 'screen' else pieces[i][2], mode, n)}[v{n}]")
+            tempo = f",atempo={speed:.4f}" if speed != 1.0 else ""
             graph.append(f"[0:a]atrim=start={s:.6f}:end={e:.6f},asetpts=PTS-STARTPTS,"
-                         f"afade=t=in:d=0.004,afade=t=out:st={max(0, d - 0.004):.4f}:d=0.004[a{n}]")
+                         f"afade=t=in:d=0.004,afade=t=out:st={max(0, d - 0.004):.4f}:d=0.004{tempo},"
+                         f"apad=whole_dur={od:.6f},atrim=end={od:.6f}[a{n}]")
             labels.append(f"[v{n}][a{n}]")
         graph.append(f"{''.join(labels)}concat=n={len(idx)}:v=1:a=1[cv][ca]")
         out = os.path.join(tmp, f"part-{gi:03d}.mov")
         run(["ffmpeg", "-y", "-v", "error", "-ss", f"{seek:.6f}", "-t", f"{end - seek + 0.5:.3f}", "-i", src,
-             "-filter_complex", ";".join(graph), "-map", "[cv]", "-map", "[ca]", "-r", f"{fps:.6f}",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-profile:v", "high", "-g", "60",
+             "-filter_complex", ";".join(graph), "-map", "[cv]", "-map", "[ca]", "-r", f"{fps:.6f}", *BITEXACT,
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-profile:v", "high", "-g", "60",
              "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
              "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out])
         parts.append(os.path.basename(out))
@@ -662,7 +839,8 @@ def render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp, chunk=60):
     with open(os.path.join(tmp, "parts.txt"), "w", encoding="utf-8") as fh:
         fh.writelines(f"file '{p}'\n" for p in parts)
     joined = os.path.join(tmp, "joined.mov")
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "parts.txt", "-c", "copy", joined], cwd=tmp)
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "parts.txt", "-c", "copy", *BITEXACT,
+         joined], cwd=tmp)
     return joined
 
 
@@ -703,18 +881,18 @@ def audio_chain(joined, spec, floor):
     return chain
 
 
-def cut_sheet(out, spans, removed_sizes, path, n=18):
+def cut_sheet(out, spans, removed_sizes, path, n=18, speed=1.0, vertical=True):
     """Frames 2 before and 2 after the biggest cuts, to check for flashes and jumps."""
     Image, ImageDraw, _ = load_pillow()
     fps = 30.0
     times, acc = [], 0.0
     for i, (s, e) in enumerate(spans[:-1]):
-        acc += e - s
+        acc += (e - s) / speed
         times.append((removed_sizes[i] if i < len(removed_sizes) else 0, acc))
     picks = sorted(sorted(times, reverse=True)[:n], key=lambda x: x[1])
     if not picks:
         return None
-    tw, th = 240, 135
+    tw, th = (135, 240) if vertical else (240, 135)
     sheet = Image.new("RGB", (tw * 2 + 30, (th + 10) * len(picks)), "#111111")
     with tempfile.TemporaryDirectory() as tmp:
         for row, (_, t) in enumerate(picks):
@@ -729,43 +907,57 @@ def cut_sheet(out, spans, removed_sizes, path, n=18):
     return path
 
 
-def chapters_out(spec, spans, length):
-    ch = spec.get("chapters") or []
-    if not ch:
-        return []
-    out = []
-    for t, title in sorted(ch, key=lambda c: float(c[0])):
-        out.append((0.0 if float(t) <= 0.5 else to_out(float(t), spans), title))
-    out[0] = (0.0, out[0][1])
-    if len(out) < 3:
-        warn("chapters: YouTube needs at least 3")
-    for (a, _), (b, _) in zip(out, out[1:] + [(length, None)]):
-        if b - a < 10:
-            warn(f"chapters: one is under 10 s after editing ({stamp(a)})")
-    return out
-
-
 def main():
-    ap = argparse.ArgumentParser(description="Edit a talking-head video.")
-    ap.add_argument("spec")
-    ap.add_argument("--transcript", default="work/transcript.json")
-    ap.add_argument("--out", default="edited")
-    ap.add_argument("--plan", action="store_true", help="write edit-plan.md only, no render")
+    ap = argparse.ArgumentParser(description="Render a video from an edit file.")
+    ap.add_argument("edit")
+    ap.add_argument("--video", required=True, help="the video the edit file's times refer to")
+    ap.add_argument("--out", required=True, help="folder for video.mp4 and its files")
+    ap.add_argument("--transcript", help="only for an edit file without \"words\"")
+    ap.add_argument("--plan", action="store_true", help="write edit-plan.md and manifest.json only, no render")
     a = ap.parse_args()
     check_tools()
-    spec = json.load(open(a.spec, encoding="utf-8"))
-    base = os.path.dirname(os.path.abspath(a.spec))
-    src = spec["video"] if os.path.isabs(spec["video"]) else os.path.join(base, spec["video"])
+    spec = json.load(open(a.edit, encoding="utf-8"))
+    if spec.get("format", "youtube") not in ("youtube", "short"):
+        sys.exit("\"format\" must be \"youtube\" or \"short\"")
+    short = is_short(spec)
+    src = os.path.abspath(a.video)
     if not os.path.exists(src):
         sys.exit(f"Video not found: {src}")
-    words = json.load(open(a.transcript, encoding="utf-8"))["words"]
+    if spec.get("words"):
+        words = spec["words"]
+    elif a.transcript:
+        words = json.load(open(a.transcript, encoding="utf-8"))["words"]
+    else:
+        sys.exit("The edit file has no \"words\"; make it with make_edit.py, or pass --transcript")
     src_w, src_h, total, fps = probe(src)
+    spec.setdefault("ranges", [[0.0, total]])
+    if short:
+        spec.setdefault("punch_in", 0)
+    speed = reel_speed(spec)
+    max_seconds = float(spec["max_seconds"]) if spec.get("max_seconds") else None
     os.makedirs(a.out, exist_ok=True)
     out_dir = os.path.abspath(a.out)
     print("  listening and looking...", flush=True)
     db, floor = audio_energy(src)
     blacks, scenes = visual_events(src)
     reason, maybe = mark(words, spec)
+    for i, w in enumerate(words):  # everything outside the chosen ranges goes
+        if reason[i] is None and not in_ranges(spec, (w["start"] + w["end"]) / 2):
+            reason[i] = "outside reel"
+    maybe = [m for m in maybe if in_ranges(spec, m[0])]
+    for ra, rb in spec["ranges"]:  # every range should be a complete thought: whole sentences only
+        inside = [i for i, w in enumerate(words) if float(ra) <= (w["start"] + w["end"]) / 2 < float(rb)]
+        if not inside:
+            warn(f"range {stamp(float(ra))}-{stamp(float(rb))} has no words")
+            continue
+        f, l = inside[0], inside[-1]
+        if f > 0 and words[f - 1]["w"][-1:] not in ".?!" and words[f]["start"] - words[f - 1]["end"] < 0.8:
+            warn(f"range {stamp(float(ra))}-{stamp(float(rb))} starts mid-sentence, after \"{words[f - 1]['w']}\"")
+        if l + 1 < len(words) and words[l]["w"][-1:] not in ".?!" and words[l + 1]["start"] - words[l]["end"] < 0.8:
+            warn(f"range {stamp(float(ra))}-{stamp(float(rb))} ends mid-sentence, before \"{words[l + 1]['w']}\"")
+    for ks, ke in spec.get("keep", []):
+        if not any(float(x) - 0.05 <= float(ks) and float(ke) <= float(y) + 0.05 for x, y in spec["ranges"]):
+            warn(f"keep {stamp(float(ks))}-{stamp(float(ke))} is outside the ranges; it will still be shown")
     spans, removed = plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes)
     if spec.get("exact_cut"):
         for i, w in enumerate(words):
@@ -778,24 +970,33 @@ def main():
                 reason[i] = "cut: exact"
 
     length = sum(e - s for s, e in spans)
+    result_len = length / speed
     speech_kinds = {}
     for item in removed:
         for k in item[2].split(", "):
             speech_kinds.setdefault(k, [0, 0.0])
             speech_kinds[k][0] += 1
             speech_kinds[k][1] += (item[1] - item[0]) / len(item[2].split(", "))
-    big = sum(v[1] for k, v in speech_kinds.items() if k in ("long gap", "long gap or title card", "opening", "ending"))
+    big = sum(v[1] for k, v in speech_kinds.items()
+              if k in ("long gap", "long gap or title card", "opening", "ending", "outside reel"))
     in_speech = (total - length) - big
     spoken = sum(1 for r in reason if r is None)
-    wpm_before = len(words) / max(1.0, sum(w["end"] - w["start"] for w in words) + 0.35 * len(words)) * 60
-    wpm_after = spoken / max(1.0, length) * 60
-    if wpm_after > 190:
-        warn(f"edited pace is {wpm_after:.0f} words per minute; over 190 starts to feel rushed. Try a gentler style")
-    if (total - length) / total > 0.45:
+    wpm_after = spoken / max(1.0, length) * 60 * speed
+    pace_limit = 230 if short else 190
+    if wpm_after > pace_limit:
+        warn(f"pace is {wpm_after:.0f} words per minute; over {pace_limit} is hard to follow")
+    if not short and (total - length) / total > 0.45:
         warn(f"{(total - length) / total * 100:.0f}% removed; over 45% usually means something was cut that shouldn't be")
+    if max_seconds and result_len >= max_seconds:
+        warn(f"the result is {result_len:.1f} s at {speed:g}x; the limit is {max_seconds:g} s")
     kinds = ", ".join(f"{v[0]} {k} ({v[1]:.0f} s)" for k, v in sorted(speech_kinds.items(), key=lambda x: -x[1][1]))
-    summary = (f"{stamp(total)} -> {stamp(length)} ({(total - length) / total * 100:.0f}% shorter; "
-               f"{in_speech:.0f} s from inside the talking, {big:.0f} s from long gaps, cards, opening and ending). "
+    on_screen = sum(min(e, float(y)) - max(s, float(x)) for s, e in spans for x, y in spec.get("screen", [])
+                    if min(e, float(y)) > max(s, float(x)))
+    summary = (f"{spec.get('format', 'youtube').capitalize()}: {stamp(total)} of source -> {result_len:.1f} s "
+               f"({stamp(result_len)}) at {speed:g}x" + (f"; limit {max_seconds:g} s" if max_seconds else "") + ". "
+               + (f"{on_screen / speed:.1f} s shows the screen, {(length - on_screen) / speed:.1f} s the camera. "
+                  if short else "")
+               + f"{in_speech:.0f} s trimmed inside the talking. "
                f"{len(spans) - 1} cuts, pace {wpm_after:.0f} words per minute. Removed: {kinds}")
     lines = [f"# Edit plan\n\n{summary}\n"]
     if maybe:
@@ -804,64 +1005,85 @@ def main():
         lines.append("")
     lines += ["## Removals\n", "| Source time | Removed | Why | Words |", "|---|---|---|---|"]
     for s, e, why, txt in removed:
-        if why == "pause" and e - s < 1.0 and not txt:
+        if (why == "pause" and e - s < 1.0 and not txt) or why == "outside reel":
             continue
         lines.append(f"| {stamp(s)} | {e - s:.1f} s | {why} | {txt[:80]} |")
-    shown = sum(1 for s, e, why, txt in removed if not (why == "pause" and e - s < 1.0 and not txt))
-    lines.append(f"\nPlus {len(removed) - shown} short pauses (under 1 s each).")
+    shown = sum(1 for s, e, why, txt in removed
+                if not (why == "pause" and e - s < 1.0 and not txt) and why != "outside reel")
+    outside = sum(1 for r in removed if r[2] == "outside reel")
+    lines.append(f"\nPlus {len(removed) - shown - outside} short pauses (under 1 s each), "
+                 f"and {outside} stretches outside the ranges.")
+    lines.append("\n## Timeline\n")
+    acc = 0.0
+    for s, e, _, mode in split_for_framing(spans, [1.0] * len(spans), spec):
+        lines.append(f"- {stamp(acc / speed)}  source {stamp(s)}-{stamp(e)}" + (f"  {mode}" if short else ""))
+        acc += e - s
+    chapters = chapters_out(spec, spans, result_len, speed)
+    manifest = {"video": os.path.basename(src), "format": spec.get("format", "youtube"),
+                "source_seconds": round(total, 3), "seconds": round(result_len, 3), "speed": speed,
+                "cuts": len(spans) - 1, "summary": summary,
+                "chapters": [[round(t, 1), title] for t, title in chapters],
+                "kept_spans": [[round(x, 3), round(y, 3)] for x, y in spans], "warnings": WARNINGS}
     name = "edit-plan.md" if a.plan else "edit-report.md"
     with open(os.path.join(out_dir, name), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     print(summary)
     print(f"{name}: {os.path.join(out_dir, name)}")
     if a.plan:
+        with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, indent=2, ensure_ascii=False)
         return
     zooms = zoom_plan(spans, spec, scenes, blacks)
     cap = spec.get("captions", {})
-    vertical = spec.get("format") == "vertical"
-    burn = cap.get("burn", vertical)
+    burn = cap.get("burn", short)
     rep = spec.get("replace", {})
+    breaks, joins = spec.get("caption_breaks", []), spec.get("caption_joins", [])
+    out = os.path.join(out_dir, "video.mp4")
     with tempfile.TemporaryDirectory() as tmp:
         joined = render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp)
         dur = stream_durations(joined)
         if abs(dur.get("video", 0) - dur.get("audio", 0)) > 1.5 / fps:
             warn(f"picture and sound differ by {abs(dur['video'] - dur['audio']) * 1000:.0f} ms; check sync")
         chain = audio_chain(joined, spec, floor)
-        out = os.path.abspath(os.path.join(out_dir, "edited.mp4"))
-        out_w, out_h = VERTICAL if vertical else (src_w, src_h)
-        events = caption_events(words, reason, spans, rep, max_chars=32 if (burn and vertical) else 42,
-                                lines=1 if (burn and vertical) else 2, fps=fps)
+        out_w, out_h = VERTICAL if short else (src_w, src_h)
+        events = [(s / speed, e / speed, t) for s, e, t in
+                  caption_events(words, reason, spans, rep, max_chars=24 if (burn and short) else 42,
+                                 lines=2, fps=fps, breaks=breaks, joins=joins)]
         cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-i", joined]
         if burn:
-            lst = burn_overlays(events, out_w, out_h, length, tmp)
+            lay = spec.get("layout", {})
+            lst = burn_overlays(events, out_w, out_h, result_len, tmp, float(lay.get("caption_bottom", 0.955)),
+                                float(lay.get("caption_size", 0.032)), int(lay.get("caption_chars", 30)))
             cmd += ["-f", "concat", "-safe", "0", "-i", lst, "-filter_complex",
                     f"[1:v]fps={fps:.6f},format=yuva420p[c];[0:v][c]overlay=0:0:format=yuv420:eof_action=pass,"
                     f"format=yuv420p[v];[0:a]{','.join(chain)},aresample=48000[a]", "-map", "[v]", "-map", "[a]"]
-            cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-profile:v", "high", "-g", "60",
+            cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-g", "60",
                     "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
         else:
             cmd += ["-af", ",".join(chain) + ",aresample=48000", "-c:v", "copy"]  # picture is final already
-        cmd += ["-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", out]
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-ac", "2", *BITEXACT, "-movflags", "+faststart", out]
         print("  final pass: audio" + (" and captions" if burn else ""), flush=True)
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp)
         if r.returncode != 0:
             sys.exit("ffmpeg failed:\n" + r.stderr[-1500:])
     if cap.get("srt", True):
-        write_srt(caption_events(words, reason, spans, rep, fps=fps), os.path.join(out_dir, "captions.srt"))
-    if burn and not vertical:
+        write_srt([(s / speed, e / speed, t) for s, e, t in
+                   caption_events(words, reason, spans, rep, fps=fps, breaks=breaks, joins=joins)],
+                  os.path.join(out_dir, "captions.srt"))
+    if burn and not short:
         warn("captions are burned in; don't also upload captions.srt to the same YouTube video (viewers see both)")
-    sizes = [spans[i + 1][0] - spans[i][1] for i in range(len(spans) - 1)]
-    sheet = cut_sheet(out, spans, sizes, os.path.join(out_dir, "cuts.jpg"))
-    chapters = chapters_out(spec, spans, length)
     if chapters:
         with open(os.path.join(out_dir, "chapters.txt"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(f"{stamp(t)} {title}" for t, title in chapters) + "\n")
-    manifest = {"video": os.path.abspath(src), "edited": out, "bytes": os.path.getsize(out),
-                "seconds_before": round(total, 1), "seconds_after": round(length, 1), "cuts": len(spans) - 1,
-                "punch_ins": sum(1 for z in zooms if z > 1.0), "summary": summary,
-                "captions": os.path.join(out_dir, "captions.srt"), "cut_sheet": sheet,
-                "chapters": [[round(t, 1), title] for t, title in chapters],
-                "kept_spans": [[round(x, 3), round(y, 3)] for x, y in spans], "warnings": WARNINGS}
+    sizes = [spans[i + 1][0] - spans[i][1] for i in range(len(spans) - 1)]
+    cut_sheet(out, spans, sizes, os.path.join(out_dir, "cuts.jpg"), speed=speed, vertical=short)
+    final = stream_durations(out)
+    if abs(final.get("video", 0) - final.get("audio", 0)) > 1.5 / fps:
+        warn(f"final picture and sound differ by {abs(final['video'] - final['audio']) * 1000:.0f} ms")
+    if max_seconds and final.get("video", 0) >= max_seconds:
+        warn(f"the final video is {final['video']:.1f} s; the limit is {max_seconds:g} s")
+    manifest["seconds"] = round(final.get("video", result_len), 3)
+    manifest["warnings"] = WARNINGS
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
     print(f"Done: {out}")

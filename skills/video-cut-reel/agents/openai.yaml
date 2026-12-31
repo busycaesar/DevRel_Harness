@@ -1,4 +1,0 @@
-interface:
-  display_name: "Cut Out Reel"
-  short_description: "Cut captioned vertical reels from a video"
-  default_prompt: "Use $video-cut-reel to show me the full script of this video with timings, so I can pick what goes in the reel."
