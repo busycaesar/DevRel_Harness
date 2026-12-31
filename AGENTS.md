@@ -38,6 +38,14 @@ This repo is a Claude Code plugin called `devrel`, so every command and skill ru
 - In text, write another command with its prefix, such as `/devrel:blog-create-title`. File and folder names never have it.
 - In a command, give the path of any repo file as `${CLAUDE_PLUGIN_ROOT}/...`, never relative to the working folder, which can be any folder.
 
+## Outside services
+
+A command must keep working when I change an MCP server, so it never depends on one it doesn't own.
+
+- **Posting to social media:** only `social-publish-post` uses the posting service (Buffer now). It has three jobs, `channels`, `check` and `publish`. Every other command follows one of those jobs, and never names the service, its tools or its limits.
+- **Reading and editing documents** (Notion now), and **diagrams** (Draw.io now): say what is needed, such as "open the link with a connected tool", and never name a server or its tools.
+- **A new service with its own tools or limits:** give it one step that owns it, and list it here.
+
 ## Thresholds
 
 Every threshold I can change, such as the longest a short may be or the most slides in a carousel, goes in `threshold.json` at the repo root, with a `description`. Commands and skills read it from there and never repeat its numbers. A platform's own limit, such as Instagram's 20 images per carousel, belongs only in the step that posts to that platform.
