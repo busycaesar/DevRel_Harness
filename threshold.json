@@ -3,6 +3,10 @@
     "description": "The longest a short may be, in seconds",
     "maxSeconds": 90
   },
+  "youtube": {
+    "description": "The longest a silent wait on screen may last in a YouTube video, such as an install, a download or a training run, in seconds",
+    "maxWaitSeconds": 3
+  },
   "carousel": {
     "description": "The most slides a carousel may have",
     "maxSlides": 15
