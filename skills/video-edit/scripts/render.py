@@ -10,7 +10,9 @@ write it by hand. Every key except "words" is optional:
 {
   "format": "youtube",                  # or "short": vertical 1080x1920 with burned captions
   "words": [{"w": "Hello", "start": 0.5, "end": 0.8}, ...],  # the transcript, in VIDEO's time
-  "ranges": [[62.0, 88.5], [140.2, 171.0]],  # what to keep, in story order (default: everything)
+  "ranges": [[62.0, 88.5], [140.2, 171.0]],  # what to keep (default: everything)
+  "blocks": [[0.5, 60.0], [95.0, 300.0], [60.4, 94.0]],  # youtube: play the kept parts in this order
+                                        # instead of the recording's; first word start to last word end
   "speed": 1.0,                         # 1.0 to 1.25; picture and voice together, pitch kept
   "max_seconds": 90,                    # warn when the result is this long or longer
   "chapters": [[0, "Intro"], [95.0, "How the camera works"]],  # youtube: mapped to the edit
@@ -482,6 +484,60 @@ def finish_spans(spans, removed, spec, db, floor, fps):
     return [(s / fps, e / fps) for s, e in timeline], sorted(removed)
 
 
+def block_splits(spec, spans, db, fps):
+    """The source times where one block ends and the next begins, in recording order."""
+    blocks = sorted((float(s), float(e)) for s, e in spec["blocks"])
+    splits = []
+    for (_, lo), (hi, _) in zip(blocks, blocks[1:]):
+        if hi < lo - 0.02:
+            sys.exit(f"blocks overlap at {stamp(hi)}")
+        # the last cut between the two, so a protected stretch after a block stays with it
+        gaps = [b for (_, a), (b, _) in zip(spans, spans[1:]) if b - a > 0.001 and b > lo and a < hi]
+        if gaps:
+            splits.append(gaps[-1])
+            continue
+        t = (lo + hi) / 2  # no cut there: split at the quietest moment between the words
+        ks = [k for k in range(int(lo / WIN) + 1, int(hi / WIN)) if 1 <= k < len(db) - 1] if db else []
+        if ks:
+            t = (min(ks, key=lambda k: (max(db[k - 1:k + 2]), abs(k * WIN - t))) + 0.5) * WIN
+        splits.append(round(t * fps) / fps)
+    return splits
+
+
+def block_of(t, splits):
+    return sum(1 for x in splits if t >= x)
+
+
+def story_order(spec, splits):
+    """Block numbers, counted in recording order, in the order they play."""
+    starts = [float(s) for s, _ in spec["blocks"]]
+    return [sorted(starts).index(s) for s in starts]
+
+
+def move_blocks(spans, splits, order, fps):
+    """The kept spans in story order, split where a block ends."""
+    groups = [[] for _ in order]
+    for s, e in spans:
+        cuts = [s] + [t for t in splits if s < t < e] + [e]
+        for a, b in zip(cuts, cuts[1:]):
+            if b - a >= 0.5 / fps:
+                groups[block_of((a + b) / 2, splits)].append((a, b))
+    return [span for k in order for span in groups[k]]
+
+
+def word_out(w, spans):
+    """A word's start and end in the result, when blocks have moved: inside the span that holds most
+    of it, because the time just outside a span can play somewhere else entirely."""
+    acc, best = 0.0, None
+    for s, e in spans:
+        a, b = max(w["start"], s), min(w["end"], e)
+        if best is None or b - a > best[0]:
+            a, b = min(max(a, s), e), max(min(b, e), s)
+            best = (min(w["end"], e) - max(w["start"], s), acc + a - s, acc + max(a, b) - s)
+        acc += e - s
+    return best[1], best[2]
+
+
 def to_out(t, spans):
     acc = 0.0
     for s, e in spans:
@@ -491,6 +547,11 @@ def to_out(t, spans):
             return acc + (t - s)
         acc += e - s
     return acc
+
+
+def start_out(t, words, spans):
+    """Where the word that starts at source time t is in the result, when blocks have moved."""
+    return word_out(min(words, key=lambda w: abs(w["start"] - t)), spans)[0]
 
 
 # ---------- captions ----------
@@ -509,7 +570,7 @@ def apply_replace(text, rep):
     return text
 
 
-def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0, breaks=(), joins=()):
+def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0, breaks=(), joins=(), moved=False):
     """Captions in output time: at most `lines` lines of `max_chars`, 1 to 7 s, breaking at
     sentence ends and pauses; gaps under 0.3 s closed, 2 frames left between captions."""
     kept, prev_w, prev_i, jumps = [], None, None, set()
@@ -525,7 +586,8 @@ def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0, b
             w = w[:1].upper() + w[1:]
         if jump:
             jumps.add(len(kept) - 1)
-        kept.append((to_out(words[i]["start"], spans), to_out(words[i]["end"], spans), w))
+        at = word_out(words[i], spans) if moved else (to_out(words[i]["start"], spans), to_out(words[i]["end"], spans))
+        kept.append((*at, w))
         prev_w, prev_i = w, i
     # multi-word names become one token first, so a caption break can never split them
     phrases = [(k.lower().split(), v) for k, v in rep.items() if len(k.split()) > 1]
@@ -550,7 +612,7 @@ def caption_events(words, reason, spans, rep, max_chars=42, lines=2, fps=30.0, b
             jumps = {k - 1 for k, x in enumerate(merged) if x[0] in starts and k > 0}
         kept = merged
     for t in breaks:  # forced caption breaks (a section intro gets its own caption)
-        ot = to_out(float(t), spans)
+        ot = start_out(float(t), words, spans) if moved else to_out(float(t), spans)
         for k in range(len(kept) - 1):
             if kept[k][1] <= ot + 0.05 and kept[k + 1][0] >= ot - 0.05:
                 jumps.add(k)
@@ -673,13 +735,16 @@ def burn_overlays(events, out_w, out_h, length, tmp, caption_bottom=0.955, capti
     return "captions.txt"
 
 
-def chapters_out(spec, spans, length, speed):
+def chapters_out(spec, spans, length, speed, words):
     ch = spec.get("chapters") or []
     if not ch:
         return []
     out = []
-    for t, title in sorted(ch, key=lambda c: float(c[0])):
-        out.append((0.0 if float(t) <= 0.5 else to_out(float(t), spans) / speed, title))
+    if spec.get("blocks"):
+        out = sorted(((start_out(float(t), words, spans) / speed, title) for t, title in ch), key=lambda c: c[0])
+    else:
+        for t, title in sorted(ch, key=lambda c: float(c[0])):
+            out.append((0.0 if float(t) <= 0.5 else to_out(float(t), spans) / speed, title))
     out[0] = (0.0, out[0][1])
     if len(out) < 3:
         warn("chapters: YouTube needs at least 3")
@@ -765,7 +830,7 @@ def zoom_plan(spans, spec, scenes, blacks=()):
     zooms, z, since = [], 1.0, 0.0
     for i, (s, e) in enumerate(spans):
         if i > 0:
-            removed = s - spans[i - 1][1]
+            removed = abs(s - spans[i - 1][1])  # a moved block can jump back
             new_shot = any(spans[i - 1][1] - 0.1 <= t <= s + 0.1 for t in scenes)
             if not new_shot and (removed >= 1.0 or (since >= hold and removed >= st["min_cut"])):
                 z = punch if z == 1.0 else 1.0
@@ -808,7 +873,11 @@ def render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp, chunk=60):
     pieces = split_for_framing(spans, zooms, spec)
     spans = [(a, b) for a, b, _, _ in pieces]
     parts = []
-    groups = [list(range(i, min(i + chunk, len(spans)))) for i in range(0, len(spans), chunk)]
+    groups = []
+    for i in range(len(spans)):  # a jump back starts a new pass, so ffmpeg never holds a whole block in memory
+        if not groups or len(groups[-1]) == chunk or spans[i][0] < spans[i - 1][1] - 0.001:
+            groups.append([])
+        groups[-1].append(i)
     for gi, idx in enumerate(groups):
         seek = max(0.0, math.floor((spans[idx[0]][0] - 1.0) * fps) / fps)
         end = spans[idx[-1]][1]
@@ -969,6 +1038,19 @@ def main():
             if overlap < max(0.001, min(0.12, 0.35 * (w["end"] - w["start"]))):
                 reason[i] = "cut: exact"
 
+    moved = bool(spec.get("blocks"))
+    breaks = list(spec.get("caption_breaks", []))
+    if moved:  # everything above works in recording order; from here on, it's story order
+        if short:
+            sys.exit("\"blocks\" is only for a YouTube video")
+        splits = block_splits(spec, spans, db, fps)
+        order = story_order(spec, splits)
+        spans = move_blocks(spans, splits, order, fps)
+        by_block = sorted(range(len(words)), key=lambda i: (
+            order.index(block_of((words[i]["start"] + words[i]["end"]) / 2, splits)), i))
+        words, reason = [words[i] for i in by_block], [reason[i] for i in by_block]
+        breaks += [float(s) for s, _ in spec["blocks"][1:]]
+
     length = sum(e - s for s, e in spans)
     result_len = length / speed
     speech_kinds = {}
@@ -1013,12 +1095,15 @@ def main():
     outside = sum(1 for r in removed if r[2] == "outside reel")
     lines.append(f"\nPlus {len(removed) - shown - outside} short pauses (under 1 s each), "
                  f"and {outside} stretches outside the ranges.")
+    if moved:
+        lines.append("\n## Order\n\nThe recording's parts play in this order:\n")
+        lines += [f"{k}. source {stamp(float(s))}-{stamp(float(e))}" for k, (s, e) in enumerate(spec["blocks"], 1)]
     lines.append("\n## Timeline\n")
     acc = 0.0
     for s, e, _, mode in split_for_framing(spans, [1.0] * len(spans), spec):
         lines.append(f"- {stamp(acc / speed)}  source {stamp(s)}-{stamp(e)}" + (f"  {mode}" if short else ""))
         acc += e - s
-    chapters = chapters_out(spec, spans, result_len, speed)
+    chapters = chapters_out(spec, spans, result_len, speed, words)
     manifest = {"video": os.path.basename(src), "format": spec.get("format", "youtube"),
                 "source_seconds": round(total, 3), "seconds": round(result_len, 3), "speed": speed,
                 "cuts": len(spans) - 1, "summary": summary,
@@ -1037,7 +1122,7 @@ def main():
     cap = spec.get("captions", {})
     burn = cap.get("burn", short)
     rep = spec.get("replace", {})
-    breaks, joins = spec.get("caption_breaks", []), spec.get("caption_joins", [])
+    joins = spec.get("caption_joins", [])
     out = os.path.join(out_dir, "video.mp4")
     with tempfile.TemporaryDirectory() as tmp:
         joined = render_chunks(spec, src, spans, zooms, src_w, src_h, fps, tmp)
@@ -1048,7 +1133,7 @@ def main():
         out_w, out_h = VERTICAL if short else (src_w, src_h)
         events = [(s / speed, e / speed, t) for s, e, t in
                   caption_events(words, reason, spans, rep, max_chars=24 if (burn and short) else 42,
-                                 lines=2, fps=fps, breaks=breaks, joins=joins)]
+                                 lines=2, fps=fps, breaks=breaks, joins=joins, moved=moved)]
         cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-i", joined]
         if burn:
             lay = spec.get("layout", {})
@@ -1068,14 +1153,14 @@ def main():
             sys.exit("ffmpeg failed:\n" + r.stderr[-1500:])
     if cap.get("srt", True):
         write_srt([(s / speed, e / speed, t) for s, e, t in
-                   caption_events(words, reason, spans, rep, fps=fps, breaks=breaks, joins=joins)],
+                   caption_events(words, reason, spans, rep, fps=fps, breaks=breaks, joins=joins, moved=moved)],
                   os.path.join(out_dir, "captions.srt"))
     if burn and not short:
         warn("captions are burned in; don't also upload captions.srt to the same YouTube video (viewers see both)")
     if chapters:
         with open(os.path.join(out_dir, "chapters.txt"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(f"{stamp(t)} {title}" for t, title in chapters) + "\n")
-    sizes = [spans[i + 1][0] - spans[i][1] for i in range(len(spans) - 1)]
+    sizes = [abs(spans[i + 1][0] - spans[i][1]) for i in range(len(spans) - 1)]
     cut_sheet(out, spans, sizes, os.path.join(out_dir, "cuts.jpg"), speed=speed, vertical=short)
     final = stream_durations(out)
     if abs(final.get("video", 0) - final.get("audio", 0)) > 1.5 / fps:

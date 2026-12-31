@@ -12,11 +12,14 @@ Mechanical: the same inputs always give the same edit file. All the judgment is 
   "phrases": {"7": "the words to keep"},   # keep only these exact words of a row
   "why": {"3": "restart", "4": "retake of row 5"},   # a reason per dropped row, for the report
   "sections": [[1, "Intro"], [12, "How it works"]],  # the row where each section starts
+  "order": [[1, 11], [40, 90], [12, 39]],  # youtube: play these blocks of rows [first, last] in this
+                                 # order, when it was recorded in another; every kept row in one block
   "render": {"speed": 1.25, "replace": {"cloud": "Claude"}, ...}   # any render.py key
 }
 
 The edit file gets: the kept rows, the "ranges" they make, every transcript word (so it needs
-nothing else to render), "chapters" from the sections (youtube), "caption_breaks" at each section
+nothing else to render), "chapters" from the sections (youtube), "blocks" from the order (youtube,
+only when it differs from the recording), "caption_breaks" at each section
 start (short), "screen" from the table's view column (short, unless "render" gives one), and
 "max_seconds". It prints each kept row with its length, and the total. Standard library only.
 """
@@ -50,6 +53,25 @@ def screen_spans(rows, gap=3.0):
     return [[round(a, 2), round(b, 2)] for a, b in spans]
 
 
+def story_blocks(order, kept):
+    """The kept rows of each block, in story order. Blocks that already follow each other in the
+    recording become one, so a recording that is in order gives a single block."""
+    blocks, seen = [], set()
+    for first, last in order:
+        block = [n for n in kept if int(first) <= n <= int(last)]
+        if int(first) > int(last) or seen & set(block):
+            sys.exit(f"order: block {first}-{last} is backwards or repeats a row of another block")
+        seen |= set(block)
+        if block and blocks and kept.index(block[0]) == kept.index(blocks[-1][-1]) + 1:
+            blocks[-1] += block
+        elif block:
+            blocks.append(block)
+    missing = [n for n in kept if n not in seen]
+    if missing:
+        sys.exit(f"order: these kept rows are in no block: {missing}")
+    return blocks
+
+
 def main():
     ap = argparse.ArgumentParser(description="Make the edit file from step 2's decisions.")
     ap.add_argument("--table", required=True)
@@ -71,6 +93,12 @@ def main():
         order = [n for n in sorted(rows) if n not in drop]
     else:
         order = [int(n) for n in d["rows"]]
+    blocks = []
+    if d.get("order"):
+        if a.format != "youtube" or d.get("rows", "all") != "all":
+            sys.exit("\"order\" is only for a YouTube edit with \"rows\": \"all\"")
+        blocks = story_blocks(d["order"], order)
+    moved = len(blocks) > 1
     phrases = {int(k): v for k, v in d.get("phrases", {}).items()}
     for n in order + list(phrases):
         if n not in rows:
@@ -104,7 +132,22 @@ def main():
     if a.max_seconds:
         edit["max_seconds"] = a.max_seconds
     sections = sorted((int(n), title) for n, title in d.get("sections", []))
-    if sections and a.format == "youtube":
+    if moved:
+        ids_of = dict(zip(order, keep_ids))
+        edit["blocks"] = [[words[ids_of[b[0]][0]]["start"], words[ids_of[b[-1]][-1]]["end"]] for b in blocks]
+        # a chapter starts at the first row of its section that is kept, in story order
+        story = [n for b in blocks for n in b]
+        starts = {}
+        for k, (n, title) in enumerate(sections):
+            stop = sections[k + 1][0] if k + 1 < len(sections) else len(rows) + 1
+            first = next((m for m in order if n <= m < stop), None)
+            if first is None:
+                print(f"warning: no rows are kept in section \"{title}\"; it gets no chapter", file=sys.stderr)
+            else:
+                starts[first] = title
+        if starts:
+            edit["chapters"] = [[words[ids_of[n][0]]["start"], starts[n]] for n in story if n in starts]
+    elif sections and a.format == "youtube":
         edit["chapters"] = [[0.0 if k == 0 else rows[n]["start"], title] for k, (n, title) in enumerate(sections)]
     if sections and a.format == "short":
         edit["caption_breaks"] = [rows[n]["start"] for n, _ in sections[1:] if n in order]
@@ -123,6 +166,8 @@ def main():
         print(f"| {item['n']} | {stamp(words[ids[0]]['start'])} | {secs:.1f}s | {' '.join(words[i]['w'] for i in ids)[:100]} |")
     print(f"{len(kept)} of {len(rows)} rows kept, {len(spans)} ranges. About {total:.0f} s at {speed:g}x before "
           f"pauses and fillers are trimmed; render.py --plan gives the exact length.")
+    if moved:
+        print("Story order, by row: " + ", ".join(f"{b[0]}-{b[-1]}" for b in blocks))
     if a.max_seconds and total >= a.max_seconds:
         print(f"warning: that is over the {a.max_seconds:g} s limit", file=sys.stderr)
     print(a.out)

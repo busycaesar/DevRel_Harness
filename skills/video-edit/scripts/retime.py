@@ -42,19 +42,37 @@ def main():
             acc += e - s
         return None
 
+    moved = any(b[0] < a[1] - 0.001 for a, b in zip(spans, spans[1:]))  # blocks play in another order
+
+    def place_word(w):
+        """A word's start and end, inside the span that holds its middle."""
+        acc, mid = 0.0, (w["start"] + w["end"]) / 2
+        for s, e in spans:
+            if s <= mid <= e:
+                return tuple(round((acc + min(max(t, s), e) - s) / speed, 3) for t in (w["start"], w["end"]))
+            acc += e - s
+
     new_index, out_words = {}, []
     for i, w in enumerate(words):
         mid = place((w["start"] + w["end"]) / 2)
         if mid is None:
             continue
-        s, e = place(w["start"]), place(w["end"])
+        s, e = place_word(w) if moved else (place(w["start"]), place(w["end"]))
         s = s if s is not None else mid
         e = e if e is not None else mid
         new_index[i] = len(out_words)
         out_words.append({"w": w["w"], "start": min(s, mid), "end": max(e, mid)})
 
-    rows = []
-    for r in table["rows"]:
+    if moved:  # words and rows go in the order they play
+        by_time = sorted(range(len(out_words)), key=lambda k: (out_words[k]["start"], k))
+        at = {old: new for new, old in enumerate(by_time)}
+        out_words = [out_words[k] for k in by_time]
+        new_index = {i: at[k] for i, k in new_index.items()}
+    rows, source_rows = [], table["rows"]
+    if moved:
+        source_rows = sorted(source_rows, key=lambda r: min(
+            (new_index[i] for i in range(r["first"], r["last"] + 1) if i in new_index), default=-1))
+    for r in source_rows:
         ids = [new_index[i] for i in range(r["first"], r["last"] + 1) if i in new_index]
         if not ids:
             continue
