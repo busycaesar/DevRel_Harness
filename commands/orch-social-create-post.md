@@ -69,7 +69,7 @@ Show me:
 2. **Skipped platforms,** with the reason for each.
 3. **A preview for each platform:** the post type, the media with the path of each file to upload, the exact caption (or the title and description for YouTube), the photo tags and where they sit, any collaborators and link sticker, the alt text, and when it will go out.
 
-Ask me to confirm. I can correct a handle, drop a mention, add a collaborator, or change anything in the preview. Apply my changes, redoing the part of Step 5 they affect, and show the preview again. Don't post anything until I confirm.
+If I've already told you to post it, post right after showing the preview, without asking again. Otherwise, ask me to confirm. I can correct a handle, drop a mention, add a collaborator, or change anything in the preview. Apply my changes, redoing the part of Step 5 they affect, and show the preview again. Don't post anything until I confirm.
 
 ## Step 7: Post
 
