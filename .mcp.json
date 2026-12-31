@@ -1,14 +1,11 @@
 {
   "mcpServers": {
     "notion": {
-      "command": "npx",
+      "command": "sh",
       "args": [
-        "-y",
-        "@notionhq/notion-mcp-server"
-      ],
-      "env": {
-        "NOTION_TOKEN": "${NOTION_TOKEN}"
-      }
+        "-c",
+        "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; export NOTION_TOKEN; exec npx -y @notionhq/notion-mcp-server"
+      ]
     },
     "drawio": {
       "command": "npx",
@@ -20,12 +17,14 @@
     "buffer": {
       "type": "http",
       "url": "https://mcp.buffer.com/mcp",
-      "headersHelper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY\""
+      "headersHelper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY\"",
+      "http_headers_helper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY\""
     },
     "buffer-2": {
       "type": "http",
       "url": "https://mcp.buffer.com/mcp?account=2",
-      "headersHelper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY_2\""
+      "headersHelper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY_2\"",
+      "http_headers_helper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY_2\""
     }
   }
 }
