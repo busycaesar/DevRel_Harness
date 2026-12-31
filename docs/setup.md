@@ -48,6 +48,8 @@ python3 skills/video-edit/scripts/check_setup.py
 | [Draw.io](https://github.com/jgraph/drawio-mcp) | Creating diagrams | Nothing |
 | [Buffer](https://buffer.com) | Posting to social media (optional) | `BUFFER_API_KEY` in `~/.claude/devrel.env`, and `BUFFER_API_KEY_2` for a second Buffer account (the `buffer-2` server) |
 
+The `?account=2` in the `buffer-2` address only makes it differ from `buffer`: a plugin's servers with the same address count as one, and the second is dropped.
+
 Keep tokens out of git. `~/.claude/devrel.env` holds one `NAME=value` per line, and it's outside the repo. When you work in the repo itself, a `.env` there works too, and is already in `.gitignore`.
 
 ## Video folder

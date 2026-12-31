@@ -24,7 +24,7 @@
     },
     "buffer-2": {
       "type": "http",
-      "url": "https://mcp.buffer.com/mcp",
+      "url": "https://mcp.buffer.com/mcp?account=2",
       "headersHelper": "for f in ./.env \"$HOME/.claude/devrel.env\"; do [ -f \"$f\" ] && . \"$f\"; done; printf '{\"Authorization\":\"Bearer %s\"}' \"$BUFFER_API_KEY_2\""
     }
   }
