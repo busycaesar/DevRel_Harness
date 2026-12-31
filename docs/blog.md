@@ -43,7 +43,7 @@ It marks only the smallest phrase that changed, and never removes your existing 
 
 The reviews fix issues without asking first, then report the changes in tables. Anything they can't fix alone is listed under "Needs my input". Each command covers the whole draft unless you name a section, such as `/devrel:orch-blog-review intro section only`.
 
-**Your own style:** `/devrel:blog-review-style` checks against my writing style. To use your own, edit [`commands/blog-review-style.md`](../commands/blog-review-style.md).
+**Your own style:** `/devrel:blog-review-style` checks against my writing style. To use your own, edit [its `SKILL.md`](../skills/blog-review-style/SKILL.md).
 
 ## AI detection
 
