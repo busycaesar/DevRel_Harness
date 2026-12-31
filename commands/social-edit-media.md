@@ -16,7 +16,6 @@ Never crop anything out of a photo or video. When a file's shape doesn't fit, pl
 |---|---|---|
 | Instagram post or carousel | Taller than 4:5 or wider than 1.91:1 | 1080x1350 |
 | Instagram story or reel | Not 9:16 | 1080x1920 |
-| YouTube Short | Not vertical or square | Post it as a regular video instead, and tell me |
 
 For example, for a story photo:
 

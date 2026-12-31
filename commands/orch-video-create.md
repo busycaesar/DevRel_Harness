@@ -1,6 +1,6 @@
 ---
 description: Make a YouTube video or one or more shorts for the topic folder I'm in, from the raw clips or the finished YouTube video
-argument-hint: "youtube|short [--from raw|youtube] [how many] [script Notion link] [notes]"
+argument-hint: "youtube|short [--from raw|youtube] [how many] [script link] [notes]"
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ Input: $ARGUMENTS. It holds:
 - **The target:** `youtube` or `short`. Required.
 - **The source:** `--from raw` (the default) or `--from youtube`, for shorts cut from the finished YouTube video. A YouTube video always comes from the raw clips.
 - **How many shorts,** such as `3`. Optional: without it, step 2 suggests a number, or makes one short if I named a single subject.
-- **The script,** as a Notion link. Optional, and only for a YouTube video: it tells step 2 the structure I meant to follow, so parts I recorded out of order end up in the right place. For a short, tell me the script isn't used.
+- **The script,** as a link to a page or document, such as in Notion. Optional, and only for a YouTube video: it tells step 2 the structure I meant to follow, so parts I recorded out of order end up in the right place. For a short, tell me the script isn't used.
 - **Notes for step 2,** such as "keep the demo at 5:10" or "one short about the guards". Optional.
 
 If the target is missing, ask for it. Never ask for the topic: it's the folder the session started in.
@@ -59,4 +59,4 @@ Save each result in its release, as `video-edit` says: `youtube`, or `shorts.nex
 
 For each video, give me its path, its length, and anything you couldn't verify, plus the chapters for YouTube. You can't listen to them, so ask me to play each one once.
 
-Only when I ask: a title within YouTube's 100 characters, counted with a tool; the thumbnails with `/devrel:orch-video-create-thumbnail`; publishing with `/devrel:orch-social-create-post`.
+Only when I ask: titles and a description with `/devrel:video-create-title`; the thumbnails with `/devrel:orch-video-create-thumbnail`; publishing to YouTube with `/devrel:video-publish-youtube`, and to the other platforms with `/devrel:orch-social-create-post`.

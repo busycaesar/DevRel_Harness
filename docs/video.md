@@ -5,12 +5,14 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 | Skill or command | What it does |
 |---|---|
 | `/devrel:orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
-| `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you 2-3 stills, you pick one, and it designs both |
+| `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you up to `thumbnail.stillChoices` stills (in `threshold.json`), you pick one, and it designs both |
 | [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
 | [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
 | [`video-edit`](../skills/video-edit/) | Step 3: renders a video from an edit file |
 | [`video-pick-frame`](../skills/video-pick-frame/) | Exports real stills of the speaker for a thumbnail |
 | [`video-create-thumbnail`](../skills/video-create-thumbnail/) | Designs a finished thumbnail from a still you supply |
+| `/devrel:video-publish-youtube` | Publishes a short or a small video to YouTube, or prepares the manual upload of a big one |
+| `/devrel:video-create-title` | Suggests 3 titles and a 2-3 line description, from what the video says |
 
 ## Topic folders
 
@@ -125,7 +127,7 @@ For several shorts, step 2 first proposes the set: each short's topic, rows and 
 
 Start the session in the topic's folder. The command runs the two skills below:
 
-1. `video-pick-frame` picks 2-3 stills of you from different moments.
+1. `video-pick-frame` picks stills of you from different moments, up to `thumbnail.stillChoices` in `threshold.json`.
 2. You pick one, and a title from its suggestions if you didn't give one.
 3. `video-create-thumbnail` makes the YouTube and the vertical version from it, and saves them once you approve.
 
@@ -135,7 +137,7 @@ The background comes from the video unless you give an image. Add `youtube` or `
 
 **Ask:** "Pick a thumbnail frame from the harness video."
 
-`video-pick-frame` exports real stills, never generated ones. It looks at settled, full-camera moments and favours direct eye contact, naturally open eyes and a relaxed closed mouth. It rejects blinks, motion blur and mid-speech mouth shapes. It exports a PNG at the source's framing and resolution, and gives you the timestamp of the file it used.
+`video-pick-frame` exports real stills, never generated ones. It looks at lively, full-camera moments and favours direct eye contact, naturally open eyes, hand gestures and an engaged expression; talking is fine. It rejects blank stares, blinks, blurred faces and cut-off hands, and gives each still a different pose. Your notes, such as "mouth closed", come first. It exports a PNG at the source's framing and resolution, and gives you the timestamp of the file it used.
 
 ## Design a thumbnail
 
@@ -147,3 +149,23 @@ The background comes from the video unless you give an image. Add `youtube` or `
 - **Short (1080x1920):** the vertical version, reusing the same portrait, title and topic image.
 
 It never regenerates or reshapes your face. It saves the finished PNG as the release's thumbnail.
+
+## Write the title and description
+
+```txt
+/devrel:video-create-title
+/devrel:video-create-title short 1 for beginners
+```
+
+Start the session in the topic's folder. The command reads the captions of the YouTube video, or of the short you name, and suggests 3 titles from different angles and one description of 2-3 lines. It doesn't save or publish anything.
+
+## Publish to YouTube
+
+```txt
+/devrel:video-publish-youtube
+/devrel:video-publish-youtube short 1 unlisted
+```
+
+Start the session in the topic's folder. The command checks the video, prepares the title, the description and the chapters, and shows you a preview before anything goes out.
+
+The posting service, Buffer, takes files up to 100 MB and 15 minutes, so shorts usually go up through it. Most full videos are bigger. For those, the command uploads nothing: it gives you the title, description, thumbnail and captions, in the order YouTube Studio asks for them. Buffer can't set a thumbnail or captions either, so add those in YouTube Studio.

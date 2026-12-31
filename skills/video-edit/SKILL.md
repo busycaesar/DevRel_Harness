@@ -43,4 +43,4 @@ Don't fix anything here. Report the problems, so step 2 can change the edit file
 
 Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it. Never change anything in the raw clips or the shared folder.
 
-The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/devrel:orch-social-create-post`.
+The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/devrel:video-publish-youtube` for YouTube, and `/devrel:orch-social-create-post` for the other platforms.

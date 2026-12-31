@@ -20,10 +20,10 @@ Claude Code skills and commands for developer relations work: editing videos, wr
 
 | Domain | What it does | Docs |
 |---|---|---|
-| **Video** | Turns raw recordings into YouTube videos and captioned shorts in repeatable steps, picks thumbnail frames and designs thumbnails, all locally with Python and ffmpeg | [Video](docs/video.md) |
+| **Video** | Turns raw recordings into YouTube videos and captioned shorts in repeatable steps, picks thumbnail frames and designs thumbnails, all locally with Python and ffmpeg, then writes titles and publishes to YouTube | [Video](docs/video.md) |
 | **Blog** | Reviews and edits Notion drafts with every AI change visible, scores them for AI-generated text, writes titles, banners and announcement posts, makes carousel slide images, and posts them once you approve | [Blog](docs/blog.md) |
 | **Talk** | Writes announcement and thank-you posts for speaking sessions from the event page, and posts them once you approve | [Talk](docs/talk.md) |
-| **Social** | Publishes to Instagram, YouTube, LinkedIn, X, Bluesky and Threads through Buffer, and finds the right accounts to mention | [Social](docs/social.md) |
+| **Social** | Publishes to Instagram, LinkedIn, X, Bluesky and Threads through Buffer, and finds the right accounts to mention | [Social](docs/social.md) |
 
 ## Getting started
 

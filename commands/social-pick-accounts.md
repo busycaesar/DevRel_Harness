@@ -14,7 +14,7 @@ For every name on the list, find its account on each platform:
 
 - Search the web. Confirm each account from the official website's social links, or from the profile itself: its name, bio and link pointing to the official site.
 - Handles often differ between platforms. Never copy a handle from one platform to another without checking it.
-- **LinkedIn:** find the company or person page and its URL. For a linked mention, Buffer also needs the page's numeric LinkedIn ID and URN. Use them only if you can confirm them. Otherwise, plan a plain `@Name` and remind me to turn it into a real mention in LinkedIn after posting.
+- **LinkedIn:** find the company or person page and its URL. For a linked mention, the post also needs the page's numeric LinkedIn ID and URN. Use them only if you can confirm them. Otherwise, plan a plain `@Name` and remind me to turn it into a real mention in LinkedIn after posting.
 - **Bluesky:** the handle is a full domain, such as `name.bsky.social` or the organization's own domain.
 - Mark each account **confirmed** or **likely**, or write `not found`. Never guess or invent one.
 
@@ -22,7 +22,7 @@ For every name on the list, find its account on each platform:
 
 The accounts table, with a column for each platform, such as:
 
-| Name | Instagram | YouTube | LinkedIn | X | Bluesky | Threads | Source |
-|---|---|---|---|---|---|---|---|
+| Name | Instagram | LinkedIn | X | Bluesky | Threads | Source |
+|---|---|---|---|---|---|---|
 
 with each account marked confirmed, likely or `not found`. Keep each LinkedIn page's ID and URN when you confirmed them.
