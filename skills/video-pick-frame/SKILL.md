@@ -1,6 +1,6 @@
 ---
 name: video-pick-frame
-description: Select and export real stills of the speaker from a video for a thumbnail. Favor direct camera eye contact, naturally open eyes, and a relaxed closed mouth. Use for frame selection. Finished thumbnail design is handled by video-create-thumbnail using the supplied still.
+description: Select and export real stills of the speaker from a video for a thumbnail. Favor direct camera eye contact, naturally open eyes, hand gestures, and an engaged expression. Use for frame selection. Finished thumbnail design is handled by video-create-thumbnail using the supplied still.
 ---
 
 # Pick a thumbnail frame
@@ -16,10 +16,15 @@ Scan the YouTube video (`youtube.video`) first, and use the raw clips (`raw.file
 
 ## Choose the expression
 
-- Start with full-camera sections. Look at settled moments before speech, between sentences, after a joke, and after the sign-off. Sample several frames around each promising moment. A transcript can help find pauses.
-- Compare full-size crops of both eyes and the mouth. Favor a neutral, relaxed expression with a closed mouth or a subtle closed-mouth smile, both eyes naturally open, and direct lens contact. Check pupil direction and nearby frames for a blink in progress. A forward-facing head can still be looking at a monitor. Reject half-closed lids, motion blur, and visible mid-speech mouth shapes when the user wants a settled expression.
-- When the user rejects a frame for sleepy eyes, an off-camera gaze, or a speaking expression, search different moments using that feedback. If no frame satisfies the requested combination, say which criterion each offered frame misses. Describe near-lens gaze accurately.
-- Inspect the finalists at thumbnail size with their original framing. Return one strong choice by default. When asked for more, return the requested number of distinct moments with separate timestamps and PNGs. Prefer visibly different expressions or poses over neighboring frames that look alike.
+The person's own notes, such as "smiling" or "mouth closed", override the preferences below.
+
+- **Where to look:** full-camera sections. Look at lively moments: greetings, explanations with the hands, emphasis, jokes, and the sign-off. The shared table's frames show one moment per sentence, so scan all the full-camera ones first. Then sample several frames around each promising moment, because gestures last only a fraction of a second.
+- **Must have:** both eyes naturally open, direct lens contact, and a sharp face. Compare full-size crops of both eyes and the mouth. Check pupil direction and nearby frames for a blink in progress. A forward-facing head can still be looking at a monitor.
+- **Prefer:** visible hand gestures, an engaged or expressive face, and a visible logo or print on the clothes. Talking is fine unless the mouth shape is awkward.
+- **Reject:** blank stares, half-closed lids, motion blur on the face, and hands that are badly blurred or awkwardly cut off by the frame.
+- **Variety:** each still needs a visibly different pose or expression, not only a different timestamp. Put the finalists side by side: if two look alike, keep the better one and search for another.
+- When the user rejects a frame, search different moments using that feedback. If no frame satisfies the requested combination, say which criterion each offered frame misses, and say so plainly when the whole set is weak. Describe near-lens gaze accurately.
+- Inspect the finalists at thumbnail size with their original framing. Return one strong choice by default. When asked for more, return up to the requested number of distinct moments with separate timestamps and PNGs, and fewer rather than a weak one.
 
 ## Export the still
 

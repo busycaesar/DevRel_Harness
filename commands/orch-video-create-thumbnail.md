@@ -1,5 +1,5 @@
 ---
-description: Make the YouTube and vertical thumbnails for the topic folder I'm in, from a still of me that I pick out of 2-3
+description: Make the YouTube and vertical thumbnails for the topic folder I'm in, from a still of me that I pick out of several
 argument-hint: "[title] [background image] [youtube|short, for only one version] [notes], optional"
 disable-model-invocation: true
 ---
@@ -17,7 +17,7 @@ Never ask for the topic: it's the folder the session started in. Get every path 
 
 ## 1. Stills: `video-pick-frame`
 
-Ask it for 3 stills from different moments, with visibly different expressions or poses, and pass on my notes. Two are enough if there isn't a good third. Never fill the set with a weak still.
+Ask it for as many stills as `thumbnail.stillChoices` in `${CLAUDE_PLUGIN_ROOT}/threshold.json`, from different moments, with visibly different expressions or poses, and pass on my notes. Read the number each time, since I change it there. If there aren't enough good ones, offer fewer and tell me why. Never fill the set with a weak still.
 
 ## 2. My choice
 
