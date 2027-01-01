@@ -4,7 +4,7 @@ argument-hint: "youtube|short [--from raw|youtube] [how many] [script link] [not
 disable-model-invocation: true
 ---
 
-You run the whole video edit for the topic folder this session started in, by calling the three steps in order. Each step is a skill. Follow its instructions and don't do its work yourself.
+You run the whole video edit for the topic folder this session started in, by calling the steps in order. Each step is a skill, or a command in `${CLAUDE_PLUGIN_ROOT}/commands/`. Follow its instructions and don't do its work yourself. Where a command's file says `CLAUDE_PLUGIN_ROOT`, it means `${CLAUDE_PLUGIN_ROOT}`.
 
 Input: $ARGUMENTS. It holds:
 
@@ -38,11 +38,22 @@ Run step 2 for the target, with my notes and the script:
 
 It writes one edit file per video to the temporary folder.
 
-## 3. Review before rendering
+## 3. Review before rendering: `video-review-plan`
 
-Run the plan of step 3 (`render.py --plan`) for every edit file, and show me a short summary:
+Run the renderer's plan (`render.py --plan`) for every edit file, one folder each. Then follow `video-review-plan.md` for each one, with its edit file, video, table, plan folder and script.
+
+Send its results back to step 2, and make the plan again:
+
+- **Navigation:** add every `keep` range, including the ones under "Kept, for you to decide". Don't ask me about them one by one.
+- **Fixes that don't change what I say,** such as a wait left in: apply them.
+- **Fixes that change what I say,** such as dropping a retake or bringing a row back: don't apply them yet. Put them in the summary below, for me to approve.
+
+Then run the review again in the same folder, so it measures only the cuts that changed. Stop after two rounds, and tell me what's left.
+
+Show me a short summary:
 
 - **YouTube:** the length before and after, the rows dropped with their reasons, the chapters, and the possible retakes the plan left in. With a script, also the new order next to the recorded one, what moved, the script sections I didn't record, what I said that isn't in the script and where it went, and any line that sounds wrong in its new place.
+- **The review,** for both: the fixes that need my approval, the navigation it kept, and how many seconds that added.
 - **Shorts:** for each short, its topic, kept rows, length against the release's `maxSeconds`, from `threshold.json` and layout.
 
 Ask me to approve. If I ask for changes, send them back to step 2, then show the summary again. Don't render until I approve.
@@ -51,12 +62,20 @@ Ask me to approve. If I ask for changes, send them back to step 2, then show the
 
 Run step 3 for each edit file, one at a time. If it reports a problem, such as a clipped word at an edge or a warning, send it back to step 2 to fix the decisions, then render again. Repeat until it's clean, or tell me what's left.
 
-For a short, also check what the viewer hears, since the plan shows only what was meant to be kept. Transcribe the rendered short with `transcribe.py VIDEO --engine local --model small.en --terms "NAMES" --out FOLDER`, and read it against the picks. Look for pieces of neighbouring words at a join, an "uh", a false start such as "both both", or a clipped first or last sound, and use `probe_words.py` to check a stretch of the source. Look at frames from every layout and every join: the whole head is in frame, captions never touch the face or the screen, the screen text is readable, and names are spelled right. Send anything wrong back to step 2.
+## 5. Review the result: `video-review-final`
+
+Follow `video-review-final.md` for each rendered video, while it's still in the temporary folder, with its render folder, edit file and source video.
+
+- **Fixes that don't change what I say,** such as a clipped word, a stray sound at a cut, a misspelled name in the captions or a short's layout: send them to step 2, render again and review again. Stop after two rounds, and tell me what's left.
+- **Fixes that change what I say,** such as a retake that was left in: show me them all at once and ask, before you render again.
+- **Something private on screen:** always ask me before you save.
+
+## 6. Save
 
 Save each result in its release, as `video-edit` says: `youtube`, or `shorts.next` for each new short, in the planned order. Ask before replacing an existing video.
 
-## 5. Report
+## 7. Report
 
-For each video, give me its path, its length, and anything you couldn't verify, plus the chapters for YouTube. You can't listen to them, so ask me to play each one once.
+For each video, give me its path, its length, and anything you couldn't verify, plus the chapters for YouTube. List every part that was "Kept, for you to decide", with its time in the finished video, from the release's `manifest`, and what's on screen, so I can go straight to it. To remove one, I tell you, and you take its `keep` range out in step 2 and render again. Add what the review left "For you to decide", and the moments it wants me to play. You can't listen to them, so ask me to play each one once.
 
 Only when I ask: titles and a description with `/devrel:video-create-title`; the thumbnails with `/devrel:orch-video-create-thumbnail`; publishing to YouTube with `/devrel:video-publish-youtube`, and to the other platforms with `/devrel:orch-social-create-post`.

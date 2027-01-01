@@ -8,7 +8,9 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 | `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you up to `thumbnail.stillChoices` stills (in `threshold.json`), you pick one, and it designs both |
 | [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
 | [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
+| `/devrel:video-review-plan` | Reviews the edit plan before it's rendered: leftover retakes, broken flow, lost content, and on-screen navigation that was cut |
 | [`video-edit`](../skills/video-edit/) | Step 3: renders a video from an edit file |
+| `/devrel:video-review-final` | Reviews a finished video by transcribing it again: clipped words, leftover retakes, captions, chapters, sound and picture |
 | [`video-pick-frame`](../skills/video-pick-frame/) | Exports real stills of the speaker for a thumbnail |
 | [`video-create-thumbnail`](../skills/video-create-thumbnail/) | Designs a finished thumbnail from a still you supply |
 | `/devrel:video-publish-youtube` | Publishes a short or a small video to YouTube, or prepares the manual upload of a big one |
@@ -61,7 +63,7 @@ The source is the raw clips unless you say `--from youtube`. For shorts, you can
 
 For a YouTube video, you can also give the Notion link of your script. You don't have to follow it word for word, or record it in order: it's matched by meaning, and whole sections move to where the script has them. Record the intro and the conclusion first and the main part last, and the video still plays intro, main part, conclusion. Nothing is cut because of the script, and anything you said that isn't in it stays after what you said just before. You see the new order, and any script section you didn't record, before it renders. The page has to be shared with your Notion integration, as in [Setup](setup.md). Shorts don't use the script.
 
-`/devrel:orch-video-create` runs three steps in order:
+`/devrel:orch-video-create` runs three steps in order, reviews the plan between steps 2 and 3, and reviews the finished video after step 3:
 
 | Step | Skill | Input | Output | Judgment |
 |---|---|---|---|---|
@@ -71,7 +73,7 @@ For a YouTube video, you can also give the Notion link of your script. You don't
 
 Steps 1 and 3 are mechanical, so they repeat exactly: the same video always gives the same table, and the same video and edit file always give the same output, byte for byte. Every decision lives in the edit file. To change a video, change its edit file and render again.
 
-Before rendering, `/devrel:orch-video-create` shows you a summary and waits for your OK. After rendering, it checks every edge for clipped words, sends any problem back to step 2, and renders again.
+Before rendering, `/devrel:orch-video-create` has [the plan reviewed](#review-the-plan), shows you a summary and waits for your OK. After rendering, it has [the result reviewed](#review-the-finished-video), sends any problem back to step 2, and renders again.
 
 ### Step 1: the table
 
@@ -93,6 +95,28 @@ When Whisper repeats a word in a loop, which it rarely does, the loop is removed
 
 The decisions go through `make_edit.py`, which writes the edit file: the kept rows, the time ranges they make, every transcript word, and the render settings. Its format is at the top of [`make_edit.py`](../skills/video-edit/scripts/make_edit.py).
 
+### Review the plan
+
+```txt
+/devrel:video-review-plan
+/devrel:video-review-plan short 1
+```
+
+`/devrel:orch-video-create` runs this before every render. Run it yourself to review an edit you already have. It changes nothing: it tells you what's wrong and how to fix it.
+
+| Check | How |
+|---|---|
+| Retakes, edit cues and flow | A fresh subagent reads only what the viewer will hear, without knowing what was cut or why |
+| Lost content | Every row that was cut is checked: is its point still somewhere in the video? |
+| Navigation | It looks at the frames of every silent cut where the screen changed, such as opening a menu, scrolling or typing |
+| Private things | A password, a key or a message that can be read on screen, even in the parts that stay |
+| Waits | Silent waits over `youtube.maxWaitSeconds` in `threshold.json` that were left in |
+| Script order | The sections follow your script, if you gave one |
+
+Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, and lists it with its time in the finished video, so you can decide when you watch it. Anything that changes what you say waits for your OK.
+
+[`check_plan.py`](../skills/video-edit/scripts/check_plan.py) does the measuring. It leaves out your webcam overlay, and tells a menu, a scroll or a new page from a cursor that only moved. Typing can look as small as a moved cursor, so those cuts are listed separately. Cuts under 1 second aren't checked.
+
 ### Step 3: the render
 
 [`render.py`](../skills/video-edit/scripts/render.py) follows the edit file. Inside the kept rows it still tightens pauses, and cuts fillers ("um", "uh"), stutters and retakes, as the style says:
@@ -112,11 +136,34 @@ The decisions go through `make_edit.py`, which writes the edit file: the kept ro
 
 Every render also writes `manifest.json`, which records which parts of the source were kept, plus `cuts.jpg` and `edit-report.md` for checking. The rules for pauses, audio, framing and captions are in [`editing-rules.md`](../skills/video-edit/references/editing-rules.md).
 
+### Review the finished video
+
+```txt
+/devrel:video-review-final
+/devrel:video-review-final short 1
+```
+
+`/devrel:orch-video-create` runs this after every render. Run it yourself to check a video you already have. It changes nothing.
+
+| Check | How |
+|---|---|
+| Stumbles | The video is transcribed again, about 10 seconds at a time and with another model, and compared with the words that were meant to stay. A normal transcript tidies up "we will pass, we will pass"; this one writes it down |
+| Clipped words | It measures where your voice still sounds just outside a cut. A transcript alone can't find these, because it guesses the whole word |
+| Retakes and flow | A fresh subagent reads only the new transcript, as a first-time viewer |
+| Captions and chapters | Captions match what is said and names are right; each chapter starts at its topic |
+| Sound and picture | Loudness, sync, black frames and long silences |
+| Private things | A password, a key or a message that can be read on screen |
+| Shorts | The length limit, the whole head in frame, and captions clear of the face and the screen |
+
+A problem is reported as certain only when two checks agree. The rest is listed for you to decide, with the moments worth playing yourself, because it can't hear how a cut sounds.
+
+[`check_video.py`](../skills/video-edit/scripts/check_video.py) does the measuring. The first run downloads the second speech model, about 500 MB.
+
 ## Shorts from the YouTube video
 
 With `--from youtube`, step 1 doesn't transcribe again. It converts the shared table to the YouTube video's time, using the YouTube video's `manifest.json`, and steps 2 and 3 work on the YouTube video.
 
-For several shorts, step 2 first proposes the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Once you approve it, you pick each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is transcribed again to check that it sounds right.
+For several shorts, step 2 first proposes the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Once you approve it, you pick each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is [reviewed](#review-the-finished-video) before it's saved.
 
 ## Make the thumbnails
 
