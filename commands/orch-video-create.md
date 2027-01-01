@@ -11,7 +11,7 @@ Input: $ARGUMENTS. It holds:
 - **The target:** `youtube` or `short`. Required.
 - **The source:** `--from raw` (the default) or `--from youtube`, for shorts cut from the finished YouTube video. A YouTube video always comes from the raw clips.
 - **How many shorts,** such as `3`. Optional: without it, step 2 suggests a number, or makes one short if I named a single subject.
-- **The script,** as a link to a page or document, such as in Notion. Optional, and only for a YouTube video: it tells step 2 the structure I meant to follow, so parts I recorded out of order end up in the right place. For a short, tell me the script isn't used.
+- **The script,** as a link to a page or document, opened with a connected tool. Optional, and only for a YouTube video: it tells step 2 the structure I meant to follow, so parts I recorded out of order end up in the right place. For a short, tell me the script isn't used.
 - **Notes for step 2,** such as "keep the demo at 5:10" or "one short about the guards". Optional.
 
 If the target is missing, ask for it. Never ask for the topic: it's the folder the session started in.
@@ -36,7 +36,7 @@ Run step 2 for the target, with my notes and the script:
 - **YouTube:** it keeps every row except restarts, retakes, edit cues and repeats. With a script, it also puts the parts in the script's order.
 - **Shorts:** for more than one, or no count, it first proposes the set: each short's topic, rows and length. Wait for my approval of the set. Then, for each short, it suggests rows and I pick. Wait for my picks and my approval of the length before going on.
 
-It writes one edit file per video to the temporary folder.
+It writes one edit file per video to the temporary folder. Treat earlier decisions as a draft. Have step 2 check restarts within rows and across joins even when the table is reused.
 
 ## 3. Review before rendering: `video-review-plan`
 
@@ -44,11 +44,11 @@ Run the renderer's plan (`render.py --plan`) for every edit file, one folder eac
 
 Send its results back to step 2, and make the plan again:
 
-- **Navigation:** add every `keep` range, including the ones under "Kept, for you to decide". Don't ask me about them one by one.
+- **Navigation:** add the silent `keep` ranges, including those under "Kept, for you to decide". Return any conflict with removed speech to step 2. Don't ask me about them one by one.
 - **Fixes that don't change what I say,** such as a wait left in: apply them.
 - **Fixes that change what I say,** such as dropping a retake or bringing a row back: don't apply them yet. Put them in the summary below, for me to approve.
 
-Then run the review again in the same folder, so it measures only the cuts that changed. Stop after two rounds, and tell me what's left.
+Reuse the motion measurements on the next review. Use a fresh repeat review for every changed timeline. After two rounds stop and tell me what remains. Never treat the round limit as clearance.
 
 Show me a short summary:
 
@@ -56,26 +56,26 @@ Show me a short summary:
 - **The review,** for both: the fixes that need my approval, the navigation it kept, and how many seconds that added.
 - **Shorts:** for each short, its topic, kept rows, length against the release's `maxSeconds`, from `threshold.json` and layout.
 
-Ask me to approve. If I ask for changes, send them back to step 2, then show the summary again. Don't render until I approve.
+Ask me to approve. If I ask for changes, send them back to step 2, then show the summary again. After approval, have step 2 apply any agreed changes. If the edit changed, repeat the plan checks on that revision. Stop for any new change to my words. Render only after approval, zero blocked removals and a passed repeat review. Pass that plan review directory to step 4.
 
 ## 4. Render: `video-edit`
 
-Run step 3 for each edit file, one at a time. If it reports a problem, such as a clipped word at an edge or a warning, send it back to step 2 to fix the decisions, then render again. Repeat until it's clean, or tell me what's left.
+Run the video-edit skill for each edit file, one at a time, with its verified plan review. If it reports a problem, such as a clipped word at an edge or a warning, send it back to step 2 to fix the decisions, then repeat step 3 before rendering again. Repeat until it's clean, or tell me what's left.
 
 ## 5. Review the result: `video-review-final`
 
-Follow `video-review-final.md` for each rendered video, while it's still in the temporary folder, with its render folder, edit file and source video.
+Follow `video-review-final.md` for every YouTube video and short, while it's still in the temporary folder, with its render folder, edit file and source video.
 
-- **Fixes that don't change what I say,** such as a clipped word, a stray sound at a cut, a misspelled name in the captions or a short's layout: send them to step 2, render again and review again. Stop after two rounds, and tell me what's left.
+- **Fixes that don't change what I say,** such as a clipped word, a stray sound at a cut, a misspelled name in the captions or a short's layout: send them to step 2 and repeat steps 3 through 5. Stop after two rounds, and tell me what's left.
 - **Fixes that change what I say,** such as a retake that was left in: show me them all at once and ask, before you render again.
 - **Something private on screen:** always ask me before you save.
 
 ## 6. Save
 
-Save each result in its release, as `video-edit` says: `youtube`, or `shorts.next` for each new short, in the planned order. Ask before replacing an existing video.
+Pass the final review directory and fresh transcript to video-edit. Stop if the review was incomplete, any repeat is unresolved or the checks fail. Save each verified result in its release, as `video-edit` says: `youtube`, or `shorts.next` for each new short, in the planned order. Ask before replacing an existing video.
 
 ## 7. Report
 
-For each video, give me its path, its length, and anything you couldn't verify, plus the chapters for YouTube. List every part that was "Kept, for you to decide", with its time in the finished video, from the release's `manifest`, and what's on screen, so I can go straight to it. To remove one, I tell you, and you take its `keep` range out in step 2 and render again. Add what the review left "For you to decide", and the moments it wants me to play. You can't listen to them, so ask me to play each one once.
+For each video, give me its path, its length, the repeat counts and decisions at each review, and anything you couldn't verify, plus the chapters for YouTube. List every part that was "Kept, for you to decide", with its time in the finished video, from the release's `manifest`, and what's on screen, so I can go straight to it. To remove one, I tell you, and you take its `keep` range out in step 2 and render again. Add what the review left "For you to decide", and the moments it wants me to play. You can't listen to them, so ask me to play each one once.
 
 Only when I ask: titles and a description with `/devrel:video-create-title`; the thumbnails with `/devrel:orch-video-create-thumbnail`; publishing to YouTube with `/devrel:video-publish-youtube`, and to the other platforms with `/devrel:orch-social-create-post`.

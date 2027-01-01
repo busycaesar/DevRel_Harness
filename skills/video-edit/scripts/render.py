@@ -3,7 +3,7 @@
 the same edit file always give the same output, byte for byte, on the same ffmpeg version.
 
     python3 render.py EDIT.json --video VIDEO --out DIR --plan     # the plan only, no render
-    python3 render.py EDIT.json --video VIDEO --out DIR            # DIR/video.mp4 and its files
+    python3 render.py EDIT.json --video VIDEO --out DIR --repeat-review PLAN_REVIEW
 
 The edit file is the whole recipe. make_edit.py writes it from step 2's decisions; nobody needs to
 write it by hand. Every key except "words" is optional:
@@ -23,7 +23,8 @@ write it by hand. Every key except "words" is optional:
   "stutters": true, "retakes": true, "voiced_gaps": true,
   "cut": [[61.2, 74.8, "tangent about the weather"]],
   "exact_cut": [[54.12, 54.62, "audible filler absent from transcript"]],
-  "keep": [[300.0, 302.5]],             # protect a range from automatic cuts
+  "keep": [[300.0, 302.5]],             # protect a demo, never restore a dropped word
+  "keep_word": [[42, "go", "intentional echo"]],  # index (zero-based), original word, why
   "replace": {"Cyrus Rex": "OSIRIS-REx"},  # fix misheard names in captions
   "punch_in": 1.10,                     # youtube: zoom on jump cuts; 0 turns it off
   "focus_x": 0.5,                       # short, camera parts: horizontal centre of the speaker
@@ -52,6 +53,9 @@ Needs ffmpeg (any build) and Pillow (pip install pillow). Standard library other
 import argparse, array, functools, json, math, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import review_repeats as review
+
 FONT_DIR = os.path.join(HERE, "..", "fonts")
 FONT_FILES = ["Poppins-ExtraBold.ttf", "Poppins-Bold.ttf"]
 FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/"
@@ -282,11 +286,44 @@ def mark(words, spec):
         for i, w in enumerate(words):
             if w["start"] >= s - 0.02 and w["end"] <= e + 0.02:
                 reason[i] = "cut: " + (item[2] if len(item) > 2 else "by hand")
-    for s, e in spec.get("keep", []):
-        for i, w in enumerate(words):
-            if w["start"] >= s - 0.02 and w["end"] <= e + 0.02:
-                reason[i] = None
+    # Only a reviewed exception to an automatic mark may change the spoken words.
+    for i, expected, why in spec.get("keep_word", []):
+        if (not isinstance(i, int) or not 0 <= i < len(words) or words[i]["w"] != expected
+                or reason[i] not in ("stutter", "filler", "retake") or not isinstance(why, str)
+                or not why.strip() or not in_ranges(spec, (words[i]["start"] + words[i]["end"]) / 2)):
+            raise ValueError(f"Invalid keep_word at {i}: check the word, automatic mark, range and reason")
+        reason[i] = None
     return reason, maybe
+
+
+def cut_conflicts(words, reason, spec, spans, fps):
+    """Check the frame intervals that actually play, after all merges, holds and moves."""
+    kept = [(round(a * fps), round(b * fps)) for a, b in spans]
+    protected = [(math.floor(a * fps), math.ceil(b * fps)) for a, b in spec.get("keep", [])]
+    issues = []
+
+    def check(a, b, why, index=None):
+        start, end = round(a * fps), round(b * fps)
+        problems = []
+        if start >= end:
+            if index is None:
+                problems.append("exact_cut rounds to zero frames")
+            # Zero-length ASR tokens carry no interval. Check the timestamp itself.
+            end = start + 1
+        if any(x < end and y > start for x, y in protected):
+            problems.append("overlaps keep")
+        if any(x < end and y > start for x, y in kept):
+            problems.append("still plays")
+        if problems:
+            issues.append({"word_index": index, "start": a, "end": b, "reason": why,
+                           "problem": ", ".join(problems)})
+
+    for i, (w, why) in enumerate(zip(words, reason)):
+        if why:
+            check(w["start"], w["end"], why, i)
+    for a, b, label in spec.get("exact_cut", []):
+        check(a, b, f"exact_cut: {label}")
+    return issues
 
 
 def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
@@ -324,6 +361,8 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
     for t in marks:  # don't open on the last frames of a title card or another shot
         if s0 - 1.0 < t < words[first]["start"] - 0.05:
             s0 = max(s0, t + 0.04)
+    if first:
+        s0 = max(s0, min(words[first - 1]["end"], words[first]["start"]))
     open_from = 0.0
     for ks, ke in sorted((float(x), float(y)) for x, y in spec.get("keep", [])):
         if ke <= words[first]["start"] - 0.2 and ks < s0:  # a kept opening card before the first word
@@ -355,10 +394,6 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
         keep_beat = min(target, free)
         cut_s = out_e + keep_beat * 0.6
         cut_e = in_s - keep_beat * 0.4
-        # Only clip starts are limited. Transcripts end words early, so limiting a clip's end at the
-        # next word's start would cut a final "s" ("projects", "conferences").
-        if between and reason[i - 1] == "outside reel":
-            cut_e = min(max(cut_e, words[i - 1]["end"]), words[i]["start"])
         for bs, be in blacks:  # remove a whole title card or black gap, not most of it
             if bs < cut_e and be > cut_s:
                 cut_s, cut_e = min(cut_s, max(out_e, bs)), max(cut_e, min(in_s, be))
@@ -367,6 +402,11 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
                 cut_e = t
             if cut_s - 0.5 < t <= cut_s and t > words[prev]["end"] + 0.05:
                 cut_s = t
+        # A pause may have spare handles. Removed speech cannot supply those handles.
+        # Never shorten a neighbouring kept word to resolve overlapping ASR timestamps.
+        if between:
+            cut_s = max(words[prev]["end"], min(cut_s, words[prev + 1]["start"]))
+            cut_e = min(words[i]["start"], max(cut_e, words[i - 1]["end"]))
         cut_s, cut_e = snap(cut_s), snap(cut_e)
         size = cut_e - cut_s
         if size < (0.12 if between else st["min_cut"]):
@@ -398,6 +438,8 @@ def plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes):
         removed.append((cut_s, cut_e, why, " ".join(words[k]["w"] for k in between)))
         cur = [cut_e, word_end(i)]
     end = min(total, cur[1] + 0.4)
+    if kept[-1] + 1 < len(words):
+        end = min(end, max(words[kept[-1]]["end"], words[kept[-1] + 1]["start"]))
     for t in marks:  # stop before an end card or a new shot
         if cur[1] < t < end:
             end = t - 0.04
@@ -982,6 +1024,7 @@ def main():
     ap.add_argument("--video", required=True, help="the video the edit file's times refer to")
     ap.add_argument("--out", required=True, help="folder for video.mp4 and its files")
     ap.add_argument("--transcript", help="only for an edit file without \"words\"")
+    ap.add_argument("--repeat-review", help="directory of the resolved plan review, required to encode")
     ap.add_argument("--plan", action="store_true", help="write edit-plan.md and manifest.json only, no render")
     a = ap.parse_args()
     check_tools()
@@ -1028,6 +1071,7 @@ def main():
         if not any(float(x) - 0.05 <= float(ks) and float(ke) <= float(y) + 0.05 for x, y in spec["ranges"]):
             warn(f"keep {stamp(float(ks))}-{stamp(float(ke))} is outside the ranges; it will still be shown")
     spans, removed = plan_spans(words, reason, spec, total, fps, db, floor, blacks, scenes)
+    original_words, intended = words, reason.copy()
     if spec.get("exact_cut"):
         for i, w in enumerate(words):
             middle = (w["start"] + w["end"]) / 2
@@ -1051,6 +1095,7 @@ def main():
         words, reason = [words[i] for i in by_block], [reason[i] for i in by_block]
         breaks += [float(s) for s, _ in spec["blocks"][1:]]
 
+    conflicts = cut_conflicts(original_words, intended, spec, spans, fps)
     length = sum(e - s for s, e in spans)
     result_len = length / speed
     speech_kinds = {}
@@ -1081,6 +1126,13 @@ def main():
                + f"{in_speech:.0f} s trimmed inside the talking. "
                f"{len(spans) - 1} cuts, pace {wpm_after:.0f} words per minute. Removed: {kinds}")
     lines = [f"# Edit plan\n\n{summary}\n"]
+    if conflicts:
+        lines.append("## Blocked removals (source seconds, zero-based word index)\n")
+        for item in conflicts:
+            lines.append(f"- {item['start']:.3f}-{item['end']:.3f} #{item['word_index']} "
+                         f"{item['reason']} — {item['problem']}")
+        lines.append("")
+        print(f"Blocked: {len(conflicts)} removal conflicts. See the report.", file=sys.stderr)
     if maybe:
         lines.append("## Possible retakes, not cut (check and add to \"cut\" or leave)\n")
         lines += [f"- {stamp(t)}: \"{first[:90]}\" then \"{second[:90]}\"" for t, first, second in maybe]
@@ -1106,7 +1158,9 @@ def main():
     chapters = chapters_out(spec, spans, result_len, speed, words)
     manifest = {"video": os.path.basename(src), "format": spec.get("format", "youtube"),
                 "source_seconds": round(total, 3), "seconds": round(result_len, 3), "speed": speed,
-                "cuts": len(spans) - 1, "summary": summary,
+                "cuts": len(spans) - 1, "summary": summary, "cut_conflicts": conflicts,
+                "edit_sha256": review.file_hash(a.edit), "source_sha256": review.file_hash(src),
+                "words_sha256": review.digest(original_words),
                 "chapters": [[round(t, 1), title] for t, title in chapters],
                 "kept_spans": [[round(x, 3), round(y, 3)] for x, y in spans], "warnings": WARNINGS}
     name = "edit-plan.md" if a.plan else "edit-report.md"
@@ -1118,6 +1172,15 @@ def main():
         with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
             json.dump(manifest, fh, indent=2, ensure_ascii=False)
         return
+    if conflicts:
+        sys.exit("Resolve all blocked removals before encoding. Run --plan for details.")
+    if not a.repeat_review:
+        sys.exit("Run the plan repeat review and pass --repeat-review DIR before encoding.")
+    try:
+        key = review.binding("plan", manifest, manifest["source_sha256"], manifest["edit_sha256"])
+        manifest["plan_review"] = review.require(a.repeat_review, key)
+    except (ValueError, KeyError, OSError) as exc:
+        sys.exit(f"Plan repeat review blocked: {exc}")
     zooms = zoom_plan(spans, spec, scenes, blacks)
     cap = spec.get("captions", {})
     burn = cap.get("burn", short)
@@ -1169,6 +1232,7 @@ def main():
         warn(f"the final video is {final['video']:.1f} s; the limit is {max_seconds:g} s")
     manifest["seconds"] = round(final.get("video", result_len), 3)
     manifest["warnings"] = WARNINGS
+    manifest["render_sha256"] = review.file_hash(out)
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
     print(f"Done: {out}")

@@ -106,6 +106,7 @@ The decisions go through `make_edit.py`, which writes the edit file: the kept ro
 
 | Check | How |
 |---|---|
+| Repeated speech | The scan checks neighbouring words and partial restarts across rows and joins. A separate audio check finds similar sounds even when Whisper wrote a phrase once. Stretched words get their own review. |
 | Retakes, edit cues and flow | A fresh subagent reads only what the viewer will hear, without knowing what was cut or why |
 | Lost content | Every row that was cut is checked: is its point still somewhere in the video? |
 | Navigation | It looks at the frames of every silent cut where the screen changed, such as opening a menu, scrolling or typing |
@@ -115,7 +116,15 @@ The decisions go through `make_edit.py`, which writes the edit file: the kept ro
 
 Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, and lists it with its time in the finished video, so you can decide when you watch it. Anything that changes what you say waits for your OK.
 
-[`check_plan.py`](../skills/video-edit/scripts/check_plan.py) does the measuring. It leaves out your webcam overlay, and tells a menu, a scroll or a new page from a cursor that only moved. Typing can look as small as a moved cursor, so those cuts are listed separately. Cuts under 1 second aren't checked.
+[`check_plan.py`](../skills/video-edit/scripts/check_plan.py) does the measuring. It leaves out your webcam overlay, and tells a menu, a scroll or a new page from a cursor that only moved. Typing can look as small as a moved cursor, so those cuts are listed separately. The screen motion check skips cuts under 1 second. The speech checks still cover them.
+
+#### Repeat decisions
+
+Both reviews run [review_repeats.py](../skills/video-edit/scripts/review_repeats.py). The first checks the planned speech in playback order. The second checks every part of the exported audio using a fresh local transcript. [The review guide](../skills/video-edit/references/repeat-review.md) explains the files and decisions. The settings in `threshold.json` under `repeatReview` control phrase length, word duration and the audio match score. The scanner needs NumPy, Pillow and faster-whisper.
+
+Each flag has a time in the result, matching recording times and separate readings from the two sides. A flag can be a restart, a deliberate repeat or a transcription error. The reviewer records a reason and evidence per decision. An uncertain flag or a proposed cut stays open. Changing the edit invalidates the review. Approval of a speech change still goes through you.
+
+Run the offline regressions from the repo root with `python3 skills/video-edit/tests/test_repeat_review.py` using Python with NumPy. Setting `LORA_TOPIC` to the original LoRA topic folder also checks the annotated repeat locations in that saved release. It reads the recording locally without writing to the topic.
 
 ### Step 3: the render
 
@@ -134,6 +143,8 @@ Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, 
 - **YouTube:** the source size and framing, `captions.srt` and `chapters.txt`.
 - **Short:** 1080x1920 with burned captions. A screen share with a webcam overlay is stacked: your face cam on top and the part of the screen that matters below. Camera parts are a steady crop on you. Captions sit in their own band at the bottom, so they never cover your face or the screen.
 
+For manual use, start with `render.py --plan`. Read `cut_conflicts` in the manifest. The renderer checks the final playback intervals after protected ranges, rounding, merges and moves. A dropped word that would play, a conflict with protected footage, or an explicit cut that disappears on the frame grid blocks encoding. The renderer requires `--repeat-review DIR` pointing to the resolved plan review.
+
 Every render also writes `manifest.json`, which records which parts of the source were kept, plus `cuts.jpg` and `edit-report.md` for checking. The rules for pauses, audio, framing and captions are in [`editing-rules.md`](../skills/video-edit/references/editing-rules.md).
 
 ### Review the finished video
@@ -147,7 +158,7 @@ Every render also writes `manifest.json`, which records which parts of the sourc
 
 | Check | How |
 |---|---|
-| Stumbles | The video is transcribed again, about 10 seconds at a time and with another model, and compared with the words that were meant to stay. A normal transcript tidies up "we will pass, we will pass"; this one writes it down |
+| Stumbles | The video is transcribed again, about 10 seconds at a time and with another model, and compared with the words that were meant to stay. Either transcript can hide a restart, so the export also gets an audio comparison and separate probes around suspected repeats |
 | Clipped words | It measures where your voice still sounds just outside a cut. A transcript alone can't find these, because it guesses the whole word |
 | Retakes and flow | A fresh subagent reads only the new transcript, as a first-time viewer |
 | Captions and chapters | Captions match what is said and names are right; each chapter starts at its topic |
@@ -155,7 +166,7 @@ Every render also writes `manifest.json`, which records which parts of the sourc
 | Private things | A password, a key or a message that can be read on screen |
 | Shorts | The length limit, the whole head in frame, and captions clear of the face and the screen |
 
-A problem is reported as certain only when two checks agree. The rest is listed for you to decide, with the moments worth playing yourself, because it can't hear how a cut sounds.
+The save step checks that the final review belongs to this export and that every repeat has a decision. A problem is reported as certain only when two checks agree. The rest is listed for you to decide, with the moments worth playing yourself, because it can't hear how a cut sounds.
 
 [`check_video.py`](../skills/video-edit/scripts/check_video.py) does the measuring. The first run downloads the second speech model, about 500 MB.
 

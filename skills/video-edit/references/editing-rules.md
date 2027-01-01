@@ -69,7 +69,7 @@ platform standard; they are defaults to adjust, not laws.
 
 A cut that saves less than the smallest pause worth cutting is skipped: every cut in a
 continuous shot is a visible jump, and a dozen tiny ones save a few seconds while making the
-video look nervous. Removed fillers, stutters and retakes are always cut.
+video look nervous. The plan checks each dropped word and each explicit audio cut against the final frame intervals, including short pieces that were merged and protected ranges. A skipped removal blocks encoding and appears in `cut_conflicts` in the manifest. Protecting a range cannot reverse a speech decision. For an intentional automatic exception use `keep_word` as described in the row selection skill. Check the resulting edges against the recording.
 
 The report separates time removed from inside the talking from time removed in long gaps,
 cards, the opening and the ending, so a 20% headline isn't mostly a deleted end slate. It also

@@ -19,11 +19,16 @@ The scripts are in `scripts/` in this skill's folder.
 
 ## Render
 
-Plan first, then render, both into a fresh temporary folder:
+Use the plan from the caller. When running on its own, start with a plan in a fresh temporary folder.
 
 ```bash
-python3 scripts/render.py EDIT --video VIDEO --out TMP --plan
-python3 scripts/render.py EDIT --video VIDEO --out TMP
+python3 scripts/render.py EDIT --video VIDEO --out PLAN --plan
+```
+
+Use the caller’s verified plan review, or have `/devrel:video-review-plan` review it. Follow [repeat review](references/repeat-review.md). Return blocked removals and unresolved repeats to step 2. After clearance use its PLAN_REVIEW directory and a separate temporary output directory.
+
+```bash
+python3 scripts/render.py EDIT --video VIDEO --out TMP --repeat-review PLAN_REVIEW
 ```
 
 The plan prints the length and writes `edit-plan.md`, with every removal and its reason, and possible retakes left in. The render writes `video.mp4`, `captions.srt`, `manifest.json`, `chapters.txt` (YouTube), `cuts.jpg` and `edit-report.md`. If `python3` lacks Pillow, use `uv run --no-project --python 3.12 --with pillow python -I scripts/render.py ...`.
@@ -40,6 +45,12 @@ The plan prints the length and writes `edit-plan.md`, with every removal and its
 Don't fix anything here. Report the problems, so step 2 can change the edit file, for example with an `exact_cut` or a moved range, and render again.
 
 ## Save
+
+Get the review and fresh transcript from `/devrel:video-review-final` for this exact output. Run the following immediately before saving. Stop on failure or any unresolved finding. Always review again after an edit or a new render.
+
+```bash
+python3 scripts/review_repeats.py require final --video TMP/video.mp4 --edit EDIT --manifest TMP/manifest.json --transcript FINAL_TRANSCRIPT --out FINAL_REVIEW
+```
 
 Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it. Never change anything in the raw clips or the shared folder.
 

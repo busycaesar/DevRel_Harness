@@ -185,6 +185,8 @@ def quiet_splits(audio, rate=16000, shortest=7, longest=12):
 
 def via_local(src, model_size, tmp, prompt, pieces=False):
     if os.path.isfile(model_size) and model_size.endswith(".pt"):
+        if pieces:
+            sys.exit("--pieces needs a faster-whisper model")
         return via_whisper(src, model_size, prompt)
     try:
         from faster_whisper import WhisperModel
@@ -192,9 +194,12 @@ def via_local(src, model_size, tmp, prompt, pieces=False):
         if pieces:
             sys.exit("--pieces needs faster-whisper: pip install faster-whisper")
         return via_whisper(src, model_size, prompt)
-    mp3 = os.path.join(tmp, "audio.mp3")
-    extract_audio(src, mp3, bitrate="64k")
-    audio = pcm16k(mp3)  # decoded by ffmpeg, so faster-whisper's own decoder (PyAV) is never needed
+    if pieces:
+        audio = pcm16k(src)  # review the actual stream, including its first and last samples
+    else:
+        mp3 = os.path.join(tmp, "audio.mp3")
+        extract_audio(src, mp3, bitrate="64k")
+        audio = pcm16k(mp3)
     print(f"  transcribing locally with faster-whisper '{model_size}' (first run downloads the model)...",
           flush=True)
     model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4)
@@ -203,23 +208,26 @@ def via_local(src, model_size, tmp, prompt, pieces=False):
     # gives the same words. (Whisper's retries at higher temperatures are random, and they can drop
     # whole sentences.) A rare repeat loop is collapsed afterwards by collapse_loops().
     def listen(part):
-        return model.transcribe(part, word_timestamps=True, vad_filter=True,
+        return model.transcribe(part, word_timestamps=True, vad_filter=not pieces,
                                 vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
                                 initial_prompt=prompt, condition_on_previous_text=False,
                                 temperature=0.0, beam_size=5, hallucination_silence_threshold=2.0,
                                 language="en" if pieces else None)
 
     words, last, total = [], 0, len(audio) / 16000 or 1
-    edges = [0.0, *(quiet_splits(audio) if pieces else []), total]
-    for start, end in zip(edges, edges[1:]):
-        segments, info = listen(audio[int(start * 16000):int(end * 16000)] if pieces else audio)
+    edges = [0, *([round(t * 16000) for t in quiet_splits(audio)] if pieces else []), len(audio)]
+    for lo, hi in zip(edges, edges[1:]):
+        start = lo / 16000
+        segments, info = listen(audio[lo:hi])
         for seg in segments:
             for w in seg.words or []:
                 words.append({"w": w.word.strip(), "start": round(start + w.start, 3), "end": round(start + w.end, 3)})
             if start + seg.end - last > 120:
                 print(f"  {(start + seg.end) / total:.0%}", flush=True)
                 last = start + seg.end
-    return words, f"faster-whisper ({model_size}, {info.language}{', in pieces' if pieces else ''})"
+    if pieces:
+        return words, f"faster-whisper ({model_size}, en, in pieces)", edges
+    return words, f"faster-whisper ({model_size}, {info.language})"
 
 
 # ---------- output ----------
@@ -290,8 +298,12 @@ def main():
     ap.add_argument("--pieces", action="store_true",
                     help="local only: listen about 10 seconds at a time, to hear stumbles a long pass tidies up")
     a = ap.parse_args()
-    if a.pieces and a.engine != "local":
-        sys.exit("--pieces needs --engine local")
+    if a.pieces and (a.engine != "local" or a.subs):
+        sys.exit("--pieces needs --engine local and the original audio")
+    if a.pieces:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from review_repeats import file_hash
+        digest = file_hash(a.video)
     need_ffmpeg()
     os.makedirs(a.out, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -303,15 +315,21 @@ def main():
                 engine = "groq" if os.environ.get("GROQ_API_KEY") else \
                          "openai" if os.environ.get("OPENAI_API_KEY") else "local"
             prompt = FILLER_PROMPT + (f" Names and terms: {a.terms}." if a.terms else "")
-            words, source = (via_local(a.video, a.model, tmp, prompt, a.pieces) if engine == "local"
-                             else via_api(a.video, engine, tmp, prompt))
-    words, loops = collapse_loops(merge_fragments(words))
+            if a.pieces:
+                words, source, edges = via_local(a.video, a.model, tmp, prompt, True)
+            else:
+                words, source = (via_local(a.video, a.model, tmp, prompt) if engine == "local"
+                                 else via_api(a.video, engine, tmp, prompt))
+    # Repetition is evidence in a review. Preserve every decoded word even in a suspected loop.
+    words, loops = (words, []) if a.pieces else collapse_loops(merge_fragments(words))
     for note in loops:
         print(f"  repaired a repeat loop at {stamp(note['start'])}: \"{note['repeated']}\" x{note['times']}",
               flush=True)
     sents = sentences(words)
     data = {"source": source, "video": os.path.basename(a.video), "duration": duration(a.video),
             "words": words, "sentences": sents, "repairs": loops}
+    if a.pieces:
+        data["review"] = {"video_sha256": digest, "model": a.model, "edges_16k": edges}
     with open(os.path.join(a.out, "transcript.json"), "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False)
     with open(os.path.join(a.out, "transcript.txt"), "w", encoding="utf-8") as fh:

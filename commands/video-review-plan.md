@@ -44,7 +44,16 @@ Give `planned.md` to a fresh subagent, and nothing else: no edit file, no facts,
 
 Words misheard by the transcriber aren't problems. If you can't start a subagent, read `planned.md` yourself before you open any other file, and say so in the report.
 
-## 3. Check the words
+## 3. Check the words and playback audio
+
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/video-edit/references/repeat-review.md`. For every plan, including a YouTube video, use a fresh `PLAN_REVIEW` folder. Use the same Python environment for both commands.
+
+```bash
+python3 SCRIPTS/review_repeats.py scan plan --video VIDEO --edit EDIT --manifest PLAN/manifest.json --out PLAN_REVIEW
+python3 SCRIPTS/review_repeats.py probe plan --video VIDEO --edit EDIT --manifest PLAN/manifest.json --out PLAN_REVIEW
+```
+
+Read every item in `cut_conflicts` in the manifest. Report the source time, word index and reason to step 2. Check every repeat and record its decision before checking clearance. The renderer verifies this exact review on the next render.
 
 Compare what it found with `facts.md`, and drop anything the table or the recording explains, such as "this" pointing at something on screen. Then check:
 
@@ -73,9 +82,17 @@ Decide what each one is:
 
 To keep a part, give a `keep` range in seconds, in the recording's time, from just before the movement starts until the screen has settled. Leave out idle time at either end. **A `keep` range brings the sound back too,** so it must never touch a word that was cut: for a cut with words, keep only its silent part.
 
+## Check clearance
+
+```bash
+python3 SCRIPTS/review_repeats.py require plan --video VIDEO --edit EDIT --manifest PLAN/manifest.json --out PLAN_REVIEW
+```
+
+Return PLAN_REVIEW to the caller. Report blocked removals, proposed cuts and unresolved repeats even if other checks passed.
+
 ## Report
 
-Lead with one line: ready to render, or how many problems. Then only tables, with a few words per cell, and no empty ones. Give times in the finished video, and the recording's time where a fix needs it.
+Lead with the number of problems, or say ready to render only after all checks pass. Include counts of flags, keeps, proposed cuts and unresolved findings. Then only tables, with a few words per cell, and no empty ones. Give times in the finished video, and the recording's time where a fix needs it.
 
 - **Fix:** Time | Problem | Row or recording time | Suggested fix. Most serious first. Mark the ones that change what I say, since those need my approval.
 - **Navigation to keep:** Time | What I do on screen | `keep` range | Seconds added

@@ -8,7 +8,7 @@
     {"name": "keep-meaning", "prompt": "Also remove every 'like' and 'so'.",
      "expect": ["adds them to extra_fillers", "explains they carry meaning in some sentences", "checks the plan for wrongly cut words"]},
     {"name": "wrong-take", "prompt": "The plan cut my second take instead of the first.",
-     "expect": ["uses keep for the right take", "adds the other take to cut", "re-plans"]},
+     "expect": ["selects the right take explicitly", "never restores cut speech with keep", "adds the other take to cut", "re-plans"]},
     {"name": "too-fast", "prompt": "It feels rushed now.",
      "expect": ["raises pauses.max or switches style", "mentions words per minute", "re-renders"]},
     {"name": "screen-recording", "prompt": "It's a screen recording with my voice, no camera.",
