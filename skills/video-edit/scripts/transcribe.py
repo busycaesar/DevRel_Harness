@@ -6,6 +6,11 @@
     python3 scripts/transcribe.py VIDEO --engine groq          # needs GROQ_API_KEY
     python3 scripts/transcribe.py VIDEO --engine openai        # needs OPENAI_API_KEY
     python3 scripts/transcribe.py VIDEO --from captions.srt    # an existing SRT or VTT file
+    python3 scripts/transcribe.py VIDEO --engine local --pieces  # hear every stumble, to review a video
+
+Over a long stretch, Whisper tidies speech up: "we will pass, we will pass" comes out once. With
+--pieces it hears about 10 seconds at a time, split where it's quiet, and writes the repeat down.
+It's slower, and it can mishear more, so it's for checking a finished video, not for the table.
 
 Writes DIR/transcript.json (every word with start and end in seconds, plus sentences) and
 DIR/transcript.txt (one timestamped line per sentence, compact enough for an agent to read
@@ -164,12 +169,28 @@ def via_whisper(src, model_size, prompt):
     return words, f"Whisper ({os.path.basename(model_size)})"
 
 
-def via_local(src, model_size, tmp, prompt):
+def quiet_splits(audio, rate=16000, shortest=7, longest=12):
+    """Where to cut the audio into pieces: at the quietest 0.2 s between 7 and 12 s after the last."""
+    import numpy as np
+    hop = rate // 50
+    loud = np.sqrt(np.convolve((audio[:len(audio) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1),
+                               np.ones(10) / 10, mode="same"))
+    at, out = 0, []
+    while len(audio) / rate - at > longest:
+        a, b = int((at + shortest) * 50), int((at + longest) * 50)
+        at = (a + int(np.argmin(loud[a:b]))) / 50
+        out.append(at)
+    return out
+
+
+def via_local(src, model_size, tmp, prompt, pieces=False):
     if os.path.isfile(model_size) and model_size.endswith(".pt"):
         return via_whisper(src, model_size, prompt)
     try:
         from faster_whisper import WhisperModel
     except ImportError:
+        if pieces:
+            sys.exit("--pieces needs faster-whisper: pip install faster-whisper")
         return via_whisper(src, model_size, prompt)
     mp3 = os.path.join(tmp, "audio.mp3")
     extract_audio(src, mp3, bitrate="64k")
@@ -181,20 +202,24 @@ def via_local(src, model_size, tmp, prompt):
     # Temperature 0 with no retries, a fixed beam and a fixed thread count: the same audio always
     # gives the same words. (Whisper's retries at higher temperatures are random, and they can drop
     # whole sentences.) A rare repeat loop is collapsed afterwards by collapse_loops().
-    segments, info = model.transcribe(audio, word_timestamps=True, vad_filter=True,
-                                      vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
-                                      initial_prompt=prompt, condition_on_previous_text=False,
-                                      temperature=0.0, beam_size=5, hallucination_silence_threshold=2.0)
-    words = []
-    total = info.duration or 1
-    last = 0
-    for seg in segments:
-        for w in seg.words or []:
-            words.append({"w": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)})
-        if seg.end - last > 120:
-            print(f"  {seg.end/total:.0%}", flush=True)
-            last = seg.end
-    return words, f"faster-whisper ({model_size}, {info.language})"
+    def listen(part):
+        return model.transcribe(part, word_timestamps=True, vad_filter=True,
+                                vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
+                                initial_prompt=prompt, condition_on_previous_text=False,
+                                temperature=0.0, beam_size=5, hallucination_silence_threshold=2.0,
+                                language="en" if pieces else None)
+
+    words, last, total = [], 0, len(audio) / 16000 or 1
+    edges = [0.0, *(quiet_splits(audio) if pieces else []), total]
+    for start, end in zip(edges, edges[1:]):
+        segments, info = listen(audio[int(start * 16000):int(end * 16000)] if pieces else audio)
+        for seg in segments:
+            for w in seg.words or []:
+                words.append({"w": w.word.strip(), "start": round(start + w.start, 3), "end": round(start + w.end, 3)})
+            if start + seg.end - last > 120:
+                print(f"  {(start + seg.end) / total:.0%}", flush=True)
+                last = start + seg.end
+    return words, f"faster-whisper ({model_size}, {info.language}{', in pieces' if pieces else ''})"
 
 
 # ---------- output ----------
@@ -262,7 +287,11 @@ def main():
     ap.add_argument("--model", default="small", help="faster-whisper model: tiny, base, small, medium, large-v3")
     ap.add_argument("--from", dest="subs", help="use an existing .srt or .vtt transcript instead")
     ap.add_argument("--terms", default="", help='names and jargon to spell right, e.g. "OSIRIS-REx, Bennu, LiDAR"')
+    ap.add_argument("--pieces", action="store_true",
+                    help="local only: listen about 10 seconds at a time, to hear stumbles a long pass tidies up")
     a = ap.parse_args()
+    if a.pieces and a.engine != "local":
+        sys.exit("--pieces needs --engine local")
     need_ffmpeg()
     os.makedirs(a.out, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -274,7 +303,7 @@ def main():
                 engine = "groq" if os.environ.get("GROQ_API_KEY") else \
                          "openai" if os.environ.get("OPENAI_API_KEY") else "local"
             prompt = FILLER_PROMPT + (f" Names and terms: {a.terms}." if a.terms else "")
-            words, source = (via_local(a.video, a.model, tmp, prompt) if engine == "local"
+            words, source = (via_local(a.video, a.model, tmp, prompt, a.pieces) if engine == "local"
                              else via_api(a.video, engine, tmp, prompt))
     words, loops = collapse_loops(merge_fragments(words))
     for note in loops:
