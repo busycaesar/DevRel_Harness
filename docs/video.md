@@ -14,7 +14,7 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 | [`video-pick-frame`](../skills/video-pick-frame/) | Exports real stills of the speaker for a thumbnail |
 | [`video-create-thumbnail`](../skills/video-create-thumbnail/) | Designs a finished thumbnail from a still you supply |
 | `/devrel:video-publish-youtube` | Publishes a short or a small video to YouTube, or prepares the manual upload of a big one |
-| `/devrel:video-create-title` | Suggests 3 titles and a 2-3 line description, from what the video says |
+| `/devrel:video-create-metadata` | Suggests titles and a 1-2 line description, from what the video says, lists the links it promises, and saves it all in `shared/` |
 
 ## Topic folders
 
@@ -28,7 +28,8 @@ Each video topic, such as `harness` or `desk-setup`, has its own folder. The who
 │   ├── transcript.json, transcript.txt
 │   ├── table.json, table.md
 │   ├── frames/         a still for every row
-│   └── thumbnail-vertical.png   the vertical thumbnail, for every short
+│   ├── thumbnail-vertical.png   the vertical thumbnail, for every short
+│   └── metadata.md     the suggested titles, descriptions and links, for every video
 ├── youtube/        a release
 └── shorts/
     └── 1/, 2/ ...  a release each
@@ -186,8 +187,10 @@ For several shorts, step 2 first plans the set: each short's topic, rows and len
 Start the session in the topic's folder. The command runs the two skills below:
 
 1. `video-pick-frame` picks stills of you from different moments, up to `thumbnail.stillChoices` in `threshold.json`.
-2. You pick one, and a title from its suggestions if you didn't give one.
+2. You pick one, and the words on the thumbnail if you didn't give any. The suggestions are short versions of the video's title, from `shared/metadata.md`.
 3. `video-create-thumbnail` makes the YouTube and the vertical version from it, and saves them once you approve.
+
+If there is no metadata for the video yet, it offers to run [`/devrel:video-create-metadata`](#write-the-title-and-description) first. You can say no, and it suggests words from what the video covers.
 
 The background comes from the video unless you give an image. Add `youtube` or `short` to make only that version. The vertical one is saved in `shared/`, and copied to every short that has no thumbnail yet.
 
@@ -211,11 +214,11 @@ It never regenerates or reshapes your face. It saves the finished PNG as the rel
 ## Write the title and description
 
 ```txt
-/devrel:video-create-title
-/devrel:video-create-title short 1 for beginners
+/devrel:video-create-metadata
+/devrel:video-create-metadata short 1 for beginners
 ```
 
-Start the session in the topic's folder. The command reads the captions of the YouTube video, or of the short you name, and suggests 3 titles from different angles and one description of 2-3 lines. It doesn't save or publish anything.
+Start the session in the topic's folder. The command reads the captions of the YouTube video, or of the short you name, works out the kind of video (hands-on, explainer or something else) and the main tools in it, and suggests titles that reflect both, and one description of 1-2 lines. The number of titles is `metadata.titleChoices` in `threshold.json`. It also lists every link you promise in the video, so none is left out of the description. Everything is saved in the topic's `shared/metadata.md`, with a part for each video. A new run is added above the earlier ones, which stay. It doesn't publish anything.
 
 ## Publish to YouTube
 

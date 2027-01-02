@@ -5,7 +5,7 @@
   },
   "youtube": {
     "description": "The longest a silent wait on screen may last in a YouTube video, such as an install, a download or a training run, in seconds",
-    "maxWaitSeconds": 3
+    "maxWaitSeconds": 5
   },
   "repeatReview": {
     "description": "Flag stretched words in seconds (short words have up to three letters), nearby phrases up to this many words and matching audio at or above this score. Each flag needs a decision.",
@@ -17,6 +17,10 @@
   "thumbnail": {
     "description": "How many stills of me to offer for a thumbnail, so I can pick one",
     "stillChoices": 5
+  },
+  "metadata": {
+    "description": "How many titles to suggest for a video, so I can pick one",
+    "titleChoices": 5
   },
   "carousel": {
     "description": "The most slides a carousel may have",

@@ -28,7 +28,7 @@ Never compress, shorten or split the video to fit. In the preview, tell me what 
 
 ## 2. Prepare the text
 
-- **Title and description:** if I have none, follow `video-create-title.md`, and ask me to pick a title. The title is 100 characters at most, counted with a tool.
+- **Title and description:** if I have none, follow `video-create-metadata.md`, and ask me to pick a title. The title is 100 characters at most, counted with a tool.
 - **Chapters,** for the YouTube video: add the `chapters` of the release's `manifest` under the description, one per line, as `0:00 Title`. Skip them if there are fewer than 3.
 - **Category:** 28, Science & Technology, unless I say otherwise.
 

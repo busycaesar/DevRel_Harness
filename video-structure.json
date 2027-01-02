@@ -18,7 +18,7 @@
       "files": "{n}.{video}"
     },
     "shared": {
-      "description": "Files several skills use, made once from the raw clips. Times are in raw time",
+      "description": "Files several skills use, made once from the raw clips, and the metadata of every video. Times are in raw time",
       "path": "shared",
       "files": {
         "video": "raw.mp4",
@@ -27,7 +27,8 @@
         "table": "table.json",
         "tableText": "table.md",
         "frames": "frames",
-        "verticalThumbnail": "thumbnail-vertical.png"
+        "verticalThumbnail": "thumbnail-vertical.png",
+        "metadata": "metadata.md"
       }
     },
     "youtube": {
