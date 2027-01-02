@@ -52,6 +52,6 @@ Get the review and fresh transcript from `/devrel:video-review-final` for this e
 python3 scripts/review_repeats.py require final --video TMP/video.mp4 --edit EDIT --manifest TMP/manifest.json --transcript FINAL_TRANSCRIPT --out FINAL_REVIEW
 ```
 
-Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it. Never change anything in the raw clips or the shared folder.
+Copy `video.mp4`, `captions.srt`, `manifest.json` and the edit file into the release, using the paths from `release`. If the release already has a `video.mp4`, ask before replacing it, unless `/devrel:orch-video-create` runs this: it moves the old one aside and goes on. Never change anything in the raw clips or the shared folder.
 
 The renderer's rules for pauses, fillers, audio, framing and captions are in [editing rules](references/editing-rules.md). Publishing is a separate request: use `/devrel:video-publish-youtube` for YouTube, and `/devrel:orch-social-create-post` for the other platforms.

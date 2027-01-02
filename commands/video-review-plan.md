@@ -58,7 +58,7 @@ Read every item in `cut_conflicts` in the manifest. Report the source time, word
 Compare what it found with `facts.md`, and drop anything the table or the recording explains, such as "this" pointing at something on screen. Then check:
 
 - **Retakes it missed:** read every pair of sentences that share wording. A phrase used twice for different points is fine.
-- **Lost content:** for each row that was cut, find where the viewer still hears its point. Report it when the point, an example or a warning is nowhere else. Skip this for a short, since I picked its rows.
+- **Lost content:** for each row that was cut, find where the viewer still hears its point. Report it when the point, an example or a warning is nowhere else. Skip this for a short, since it leaves most of the recording out on purpose.
 - **Script order:** with a script, and only for YouTube, compare the order of the sections with the script's, by meaning.
 
 ## 4. Check the screen
@@ -94,7 +94,7 @@ Return PLAN_REVIEW to the caller. Report blocked removals, proposed cuts and unr
 
 Lead with the number of problems, or say ready to render only after all checks pass. Include counts of flags, keeps, proposed cuts and unresolved findings. Then only tables, with a few words per cell, and no empty ones. Give times in the finished video, and the recording's time where a fix needs it.
 
-- **Fix:** Time | Problem | Row or recording time | Suggested fix. Most serious first. Mark the ones that change what I say, since those need my approval.
+- **Fix:** Time | Problem | Row or recording time | Suggested fix. Most serious first. Mark the ones that change what I say.
 - **Navigation to keep:** Time | What I do on screen | `keep` range | Seconds added
 - **Kept, for you to decide:** Time | What's on screen | `keep` range | Why you weren't sure
 - **Not checked:** anything you couldn't check, and why

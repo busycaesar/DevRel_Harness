@@ -17,7 +17,7 @@ Edit only the matching item in the review directory's `decisions.json`. This is 
 
 - `{"action":"keep","reason":"Deliberate emphasis on the final count","evidence":"At 8.1 and 8.7 the two counts introduce different examples"}` illustrates the format. Keep an intentional repeat or a verified false alarm. Use specific evidence for this flag.
 - Use `cut` for a restart, with the words to remove, the recording times and supporting evidence. This stays open until step 2 applies the approved correction and a new scan checks the changed playback.
-- Use `unsure` when the evidence is insufficient. Ask for a listening decision with the exact times. Never claim to have listened by ear on the basis of speech recognition.
-- Report any additional reader or facts findings alongside the flags. Resolve them with the same evidence and approval rules. Include unresolved items in the count even when they came from outside the scan.
+- Use `unsure` when the evidence is insufficient. Ask for a listening decision with the exact times. `/devrel:orch-video-create` doesn't wait for one: after probing again with adjusted windows, use `keep`, give "not settled, left in" as the reason with what each reading heard as the evidence, and list it with its time in the report as unsettled. Never claim to have listened by ear on the basis of speech recognition.
+- Report any additional reader or facts findings alongside the flags. Resolve them with the same evidence rules. Include unresolved items in the count even when they came from outside the scan.
 
 A nonzero exit, a stale or missing review, any blocked removal or an unresolved finding stops the workflow. Return the temporary review path and counts to the caller. Keep the evidence until the result has been saved. The final review is independent of the plan. Repeat both reviews after changing the edit.

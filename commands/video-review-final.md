@@ -89,7 +89,7 @@ Return the review directory and the fresh transcript to the caller. A saved vide
 
 Give the number of problems and repeat decisions. Say ready to publish only after both reviews pass and all findings are resolved. Then only tables, with a few words per cell, and no empty ones. Give times in the finished video.
 
-- **Fix:** Time | Problem | How I know | Suggested fix in the edit file. Most serious first. Mark the ones that change what I say, since those need my approval.
+- **Fix:** Time | Problem | How I know | Suggested fix in the edit file. Most serious first. Mark the ones that change what I say.
 - **For you to decide:** Time | What to listen or look for | Why you aren't sure
 - **Not checked:** anything you couldn't check, and why
 

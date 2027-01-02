@@ -61,7 +61,7 @@ Start the session in the topic's folder, such as `harness/`. The command works o
 
 The source is the raw clips unless you say `--from youtube`. For shorts, you can give how many you want; without a number, it suggests one from the topics and their lengths.
 
-For a YouTube video, you can also give the Notion link of your script. You don't have to follow it word for word, or record it in order: it's matched by meaning, and whole sections move to where the script has them. Record the intro and the conclusion first and the main part last, and the video still plays intro, main part, conclusion. Nothing is cut because of the script, and anything you said that isn't in it stays after what you said just before. You see the new order, and any script section you didn't record, before it renders. The page has to be shared with your Notion integration, as in [Setup](setup.md). Shorts don't use the script.
+For a YouTube video, you can also give the Notion link of your script. You don't have to follow it word for word, or record it in order: it's matched by meaning, and whole sections move to where the script has them. Record the intro and the conclusion first and the main part last, and the video still plays intro, main part, conclusion. Nothing is cut because of the script, and anything you said that isn't in it stays after what you said just before. The report shows the new order, and any script section you didn't record. The page has to be shared with your Notion integration, as in [Setup](setup.md). Shorts don't use the script.
 
 `/devrel:orch-video-create` runs three steps in order, reviews the plan between steps 2 and 3, and reviews the finished video after step 3:
 
@@ -73,7 +73,7 @@ For a YouTube video, you can also give the Notion link of your script. You don't
 
 Steps 1 and 3 are mechanical, so they repeat exactly: the same video always gives the same table, and the same video and edit file always give the same output, byte for byte. Every decision lives in the edit file. To change a video, change its edit file and render again.
 
-Before rendering, `/devrel:orch-video-create` has [the plan reviewed](#review-the-plan), shows you a summary and waits for your OK. After rendering, it has [the result reviewed](#review-the-finished-video), sends any problem back to step 2, and renders again.
+Before rendering, `/devrel:orch-video-create` has [the plan reviewed](#review-the-plan), and posts a summary. It never waits for your OK: it decides, goes on to the saved video, and reports what it decided. If you want a change, ask for it. After rendering, it has [the result reviewed](#review-the-finished-video), sends any problem back to step 2, and renders again.
 
 ### Step 1: the table
 
@@ -91,7 +91,7 @@ When Whisper repeats a word in a loop, which it rarely does, the loop is removed
 ### Step 2: the decisions
 
 - **YouTube:** every row stays except restarts, retakes, spoken edit cues ("cut that") and repeated explanations, each with its reason. On-screen demos are protected from being shortened as pauses, but silent waits, such as an install or a training run, are trimmed to `youtube.maxWaitSeconds` in `threshold.json`. The sections become the YouTube chapters. With a script, parts recorded out of order are moved into its order.
-- **Shorts:** for several, it first proposes the set. For each short, it shows you the rows with a suggestion, and you pick by row or by topic, within the shorts limit. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
+- **Shorts:** for several, it first plans the set. It picks the rows of each short itself, within the shorts limit, and follows any notes you gave. Run `video-pick-rows` on its own to pick the rows yourself. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
 
 The decisions go through `make_edit.py`, which writes the edit file: the kept rows, the time ranges they make, every transcript word, and the render settings. Its format is at the top of [`make_edit.py`](../skills/video-edit/scripts/make_edit.py).
 
@@ -114,7 +114,7 @@ The decisions go through `make_edit.py`, which writes the edit file: the kept ro
 | Waits | Silent waits over `youtube.maxWaitSeconds` in `threshold.json` that were left in |
 | Script order | The sections follow your script, if you gave one |
 
-Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, and lists it with its time in the finished video, so you can decide when you watch it. Anything that changes what you say waits for your OK.
+Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, and lists it with its time in the finished video, so you can decide when you watch it. A change to what you say is made only when it's clear, and it's listed in the report. Otherwise your words stay in.
 
 [`check_plan.py`](../skills/video-edit/scripts/check_plan.py) does the measuring. It leaves out your webcam overlay, and tells a menu, a scroll or a new page from a cursor that only moved. Typing can look as small as a moved cursor, so those cuts are listed separately. The screen motion check skips cuts under 1 second. The speech checks still cover them.
 
@@ -122,7 +122,7 @@ Navigation the viewer needs is kept. When it isn't sure, it keeps the part too, 
 
 Both reviews run [review_repeats.py](../skills/video-edit/scripts/review_repeats.py). The first checks the planned speech in playback order. The second checks every part of the exported audio using a fresh local transcript. [The review guide](../skills/video-edit/references/repeat-review.md) explains the files and decisions. The settings in `threshold.json` under `repeatReview` control phrase length, word duration and the audio match score. The scanner needs NumPy, Pillow and faster-whisper.
 
-Each flag has a time in the result, matching recording times and separate readings from the two sides. A flag can be a restart, a deliberate repeat or a transcription error. The reviewer records a reason and evidence per decision. An uncertain flag or a proposed cut stays open. Changing the edit invalidates the review. Approval of a speech change still goes through you.
+Each flag has a time in the result, matching recording times and separate readings from the two sides. A flag can be a restart, a deliberate repeat or a transcription error. The reviewer records a reason and evidence per decision. An uncertain flag or a proposed cut stays open. Changing the edit invalidates the review. In a full run, a flag that can't be settled stays in the video, and the report lists its time.
 
 Run the offline regressions from the repo root with `python3 skills/video-edit/tests/test_repeat_review.py` using Python with NumPy. Setting `LORA_TOPIC` to the original LoRA topic folder also checks the annotated repeat locations in that saved release. It reads the recording locally without writing to the topic.
 
@@ -174,7 +174,7 @@ The save step checks that the final review belongs to this export and that every
 
 With `--from youtube`, step 1 doesn't transcribe again. It converts the shared table to the YouTube video's time, using the YouTube video's `manifest.json`, and steps 2 and 3 work on the YouTube video.
 
-For several shorts, step 2 first proposes the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Once you approve it, you pick each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is [reviewed](#review-the-finished-video) before it's saved.
+For several shorts, step 2 first plans the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Then it picks each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is [reviewed](#review-the-finished-video) before it's saved.
 
 ## Make the thumbnails
 

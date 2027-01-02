@@ -1,10 +1,12 @@
 ---
 name: video-pick-rows
-description: Step 2 of a video edit. Read a video's table and decide which rows stay, for a YouTube video or a short, then write the edit file the renderer follows. For YouTube it keeps everything except restarts, retakes, edit cues and repeats, and with a script it puts parts recorded out of order in the script's order. For shorts it plans one or several, suggests rows, and the person picks, under the shorts limit each. Use after video-create-table, or when asked to choose what goes in an edit.
+description: Step 2 of a video edit. Read a video's table and decide which rows stay, for a YouTube video or a short, then write the edit file the renderer follows. For YouTube it keeps everything except restarts, retakes, edit cues and repeats, and with a script it puts parts recorded out of order in the script's order. For shorts it plans one or several and picks their rows under the shorts limit each, or suggests rows for the person to pick when run on its own. Use after video-create-table, or when asked to choose what goes in an edit.
 license: MIT
 ---
 
 # Pick the rows
+
+**When `/devrel:orch-video-create` runs this, never wait for the person.** Decide everything yourself with the rules below, and report what you decided. The parts that say to ask, suggest or wait are for when this skill runs on its own.
 
 This is the only step of an edit that uses judgment. Read the table, decide what the viewer hears, and write it all down. The renderer (`video-edit`) then follows the file exactly, so every decision has to be in it.
 
@@ -31,7 +33,7 @@ Keep every row by default. Drop a row only for one of these reasons, and write t
 
 Never drop a row just to make the video shorter. Read what remains inside every kept row and across each join, even with a saved edit. The renderer recognizes only a narrow set of exact stutters. You own longer restarts, partial repeats and near matches. Review stretched words and suspected transcript repairs against the recording. A matching phrase can occur twice in the same row. `phrases` selects the first occurrence, so use timed cuts when the later take is the one to keep.
 
-For either format, resolve each blocked removal. Shorten a conflicting `keep` to the silent interval or use a verified `exact_cut` on frame boundaries. For an intentional word marked automatically, record `keep_word` in `render` as a list of `[zero-based source word index, original spelling, reason]` entries. This can only exempt an automatic mark inside the selected ranges. Never disable all stutters to clear a single flag. Seek approval for changes to speech as instructed by the orchestrator.
+For either format, resolve each blocked removal. Shorten a conflicting `keep` to the silent interval or use a verified `exact_cut` on frame boundaries. For an intentional word marked automatically, record `keep_word` in `render` as a list of `[zero-based source word index, original spelling, reason]` entries. This can only exempt an automatic mark inside the selected ranges. Never disable all stutters to clear a single flag. For a change to speech, follow the orchestrator, or ask when running on your own.
 
 **Protect what's on screen.** Where the table shows motion between or during rows, such as scrolling, clicking or a demo, check the frames. Keep the stretch with a `keep` range in `render`, including its lead-in and settle, so the renderer doesn't shorten it as a pause. Exclude every word intended for removal, even when protecting word endings.
 
@@ -64,7 +66,7 @@ When the person asks for several shorts, or for shorts without saying how many, 
 
 - Find the sections, as below, and their lengths at the chosen speed.
 - Propose the set: for each short, its topic, the rows it would use and its length. Each short stands on its own, stays under the limit, and doesn't repeat another short's rows. With no count given, suggest one from the topics and their lengths, and say why.
-- Wait for their approval of the set. Then pick the rows of each short in turn, as below. Each short gets its own decisions and edit file.
+- On your own, wait for their approval of the set. Then pick the rows of each short in turn, as below. Each short gets its own decisions and edit file.
 
 ## Picking a short's rows: suggest, then the person picks
 
@@ -75,7 +77,7 @@ When the person asks for several shorts, or for shorts without saying how many, 
 5. **Check the length.** The limit is the release's `maxSeconds`, which comes from `threshold.json`. Over it, say so, name the biggest parts, and suggest what to drop. Repeat until they approve.
 6. **Read it in isolation.** Write the picked rows out as one passage and read it as someone who only hears this short: is anything left hanging, does every "this" or "then" refer to something they heard or can see, does it repeat a claim the video corrects? Show the gaps with the rows that would fix them. Don't change their picks yourself.
 
-If they tell you to decide yourself, choose with the rules in step 3, say what you left out, and go on.
+If the orchestrator runs this, or they tell you to decide yourself, choose with the rules in step 3 and any notes they gave. Get under the limit by dropping the least important points, fix the gaps from step 6 yourself, say what you left out, and go on.
 
 ## Short layout
 
@@ -106,7 +108,7 @@ For a short, `rows` is the list of picked row numbers in story order, and `rende
 python3 SCRIPTS/make_edit.py --table TABLE_JSON --transcript TRANSCRIPT_JSON --decisions DECISIONS --format youtube --out TMP/edit.json
 ```
 
-For a short, use `--format short --max-seconds MAX` with the release's `maxSeconds`. Write each edit file to the temporary folder; the orchestrator copies it into the release once the render is approved. For several shorts, number them in the planned order, such as `short-1/edit.json` and `short-2/edit.json`.
+For a short, use `--format short --max-seconds MAX` with the release's `maxSeconds`. Write each edit file to the temporary folder; the orchestrator copies it into the release once the render passes its review. For several shorts, number them in the planned order, such as `short-1/edit.json` and `short-2/edit.json`.
 
 ## Report
 
