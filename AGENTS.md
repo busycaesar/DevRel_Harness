@@ -4,7 +4,7 @@
 
 Every command and skill name follows `<domain>-<action>[-<object>]`, in lowercase kebab-case.
 
-- **Domain** is what the work is for: `blog`, `video`, `talk` or `social`. For a new kind of work, add a new one-word domain, and list it here.
+- **Domain** is what the work is for: `blog`, `video`, `talk`, `social` or `brand`. For a new kind of work, add a new one-word domain, and list it here.
 - **Action** is a verb, from this set: `create`, `review`, `fix`, `accept`, `edit`, `cut`, `pick`, `track`, `publish`. Reuse one of these before adding a new verb, and list any new verb here.
 - **Object** is optional, and says what the action works on, such as `title`, `reel` or `grammar`.
 - Keep the whole name to four words or fewer, not counting the `orch-` prefix.
@@ -45,6 +45,10 @@ A command must keep working when I change an MCP server, so it never depends on 
 - **Posting to social media:** only `social-publish-post` uses the posting service (Buffer now). It has three jobs, `channels`, `check` and `publish`. Every other command follows one of those jobs, and never names the service, its tools or its limits.
 - **Reading and editing documents** (Notion now), and **diagrams** (Draw.io now): say what is needed, such as "open the link with a connected tool", and never name a server or its tools.
 - **A new service with its own tools or limits:** give it one step that owns it, and list it here.
+
+## Brand
+
+Every color, font, logo, handle and brand picture goes in [`brand/`](brand/), set in `brand/brand.json`. The text sizes and layout of slides are in `brand/slides.json`. Commands, skills and scripts read it from there and never name a color or a font of their own. There is one font family, so never add a second. There are three colors: `text`, `background` and `accent`. The accent is for one thing per image, and never for text. The size of an image stays with the command that makes it. Only `brand-create-cover` describes how a cover looks: anything that needs one gives it the size, the title and the pictures. My photo isn't in the repo, since the repo is public.
 
 ## Thresholds
 

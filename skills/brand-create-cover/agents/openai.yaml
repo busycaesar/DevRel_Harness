@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Cover"
+  short_description: "Design a cover image in my brand's style"
+  default_prompt: "Use $brand-create-cover to design a cover for my talk."

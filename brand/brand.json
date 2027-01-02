@@ -1,0 +1,28 @@
+{
+  "description": "My brand: every color, font and picture that the covers, slides and captions share. Change it here, and everything made after that follows. Colors are #RRGGBB. Files are relative to this folder, or start with ~ for a file on my computer that isn't in the repo.",
+  "colors": {
+    "text": "#FFFFFF",
+    "background": "#000000",
+    "accent": "#E96B12"
+  },
+  "fonts": {
+    "heading": "fonts/OpenSans-Bold.ttf",
+    "body": "fonts/OpenSans-Regular.ttf"
+  },
+  "glow": {
+    "description": "The glow around me on a cover, in pixels on a 1920x1080 cover. Other sizes scale with it",
+    "expand": 4,
+    "blur": 12
+  },
+  "accentBlock": {
+    "description": "The block behind one word of a cover's title, in the accent color, in pixels on a 1920x1080 cover. Other sizes scale with it. The padding is around the letters, and the gap is to the line of text above or below",
+    "paddingX": 34,
+    "paddingY": 24,
+    "gap": 20
+  },
+  "handle": "",
+  "logo": "logo.png",
+  "portrait": "~/.claude/devrel-portrait.png",
+  "portraitPlaceholder": "portrait-placeholder.png",
+  "coverReference": "cover-reference.png"
+}

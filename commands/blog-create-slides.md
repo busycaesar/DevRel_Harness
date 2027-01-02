@@ -29,7 +29,7 @@ uv run --no-project --python 3.12 --with pillow python -I ${CLAUDE_PLUGIN_ROOT}/
 
 It prints the image paths. If it stops because there are more slides than `carousel.maxSlides` in `threshold.json`, or because a slide's text doesn't fit, tell me which slides and suggest which to merge or shorten. Don't change the text yourself.
 
-The look comes from `${CLAUDE_PLUGIN_ROOT}/scripts/slides/style.json`. To change it, I edit that file. Don't pass another style unless I ask.
+The colors, fonts and handle come from `${CLAUDE_PLUGIN_ROOT}/brand/brand.json`, and the sizes from `${CLAUDE_PLUGIN_ROOT}/brand/slides.json`. To change them, I edit those files. Don't pass another style unless I ask.
 
 ## 3. Return
 

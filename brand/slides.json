@@ -1,0 +1,39 @@
+{
+  "description": "How carousel slides are laid out. Colors and fonts are names from brand.json, where they're set, and the handle's text comes from there too. Sizes are pixels at the slide's size. render_slides.py reads both files every run.",
+  "width": 1080,
+  "height": 1350,
+  "background": "background",
+  "text": {
+    "font": "heading",
+    "color": "text",
+    "maxSize": 84,
+    "minSize": 44,
+    "lineSpacing": 1.2,
+    "margin": 110,
+    "align": "center"
+  },
+  "cover": {
+    "font": "heading",
+    "color": "text",
+    "maxSize": 120,
+    "minSize": 64,
+    "line": {
+      "color": "accent",
+      "width": 260,
+      "height": 24,
+      "gap": 48
+    }
+  },
+  "number": {
+    "show": false,
+    "font": "body",
+    "color": "text",
+    "size": 32
+  },
+  "handle": {
+    "show": true,
+    "font": "body",
+    "color": "text",
+    "size": 32
+  }
+}

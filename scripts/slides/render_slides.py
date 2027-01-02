@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Render carousel slides as PNG images, mechanically.
 
-    render_slides.py SLIDES.json --out DIR [--style style.json]
+    render_slides.py SLIDES.json --out DIR [--style slides.json]
 
 SLIDES.json:
     {"cover": "Blog title (optional)", "slides": ["Slide 1 text", "Slide 2 text", ...]}
 
 Writes DIR/01.png, DIR/02.png, ... (the cover, if any, is 01.png) and prints their paths
-as JSON. The look comes from style.json next to this script. The same input and style
-always give byte-identical images: no AI, no randomness, no timestamps in the files.
+as JSON. The layout comes from brand/slides.json, and the colors, fonts and
+handle it names from brand/brand.json. The same input, style and brand always give byte-identical images: no AI, no randomness, no timestamps in the files.
 
 The most slides allowed is carousel.maxSlides in threshold.json at the repo root; over it,
 the script stops with an error.
@@ -35,6 +35,42 @@ def max_slides() -> int | None:
     if not path.is_file():
         return None
     return load_json(path).get("carousel", {}).get("maxSlides")
+
+
+def with_brand(style: dict, style_dir: Path) -> dict:
+    """The style with the brand's colors and font files in place of their names.
+
+    A color can also be a hex value, and a font a file next to the style, for a one-off style.
+    """
+    folder = REPO / "brand"
+    brand = load_json(folder / "brand.json")
+
+    def color(value: str) -> str:
+        if value in brand["colors"]:
+            return brand["colors"][value]
+        if value.startswith("#"):
+            return value
+        sys.exit(f"{value!r} isn't a color in brand/brand.json, or a hex value.")
+
+    def font_file(value: str) -> str:
+        path = folder / brand["fonts"][value] if value in brand["fonts"] else style_dir / value
+        if not path.is_file():
+            sys.exit(f"Font {value!r} not found: {path}")
+        return str(path)
+
+    out = {**style, "background": color(style["background"])}
+    for key, part in style.items():
+        if isinstance(part, dict):
+            out[key] = {**part}
+            if "color" in part:
+                out[key]["color"] = color(part["color"])
+            if "font" in part:
+                out[key]["font"] = font_file(part["font"])
+            if "line" in part:
+                out[key]["line"] = {**part["line"], "color": color(part["line"]["color"])}
+    if "handle" in out:
+        out["handle"]["text"] = brand.get("handle", "") if out["handle"].get("show", True) else ""
+    return out
 
 
 def font(spec: dict, size: int, style_dir: Path) -> ImageFont.FreeTypeFont:
@@ -76,14 +112,20 @@ def render(text: str, spec: dict, style: dict, style_dir: Path, index: int, tota
     img = Image.new("RGB", (w, h), style["background"])
     draw = ImageDraw.Draw(img)
 
-    fnt, lines, size = fit(draw, text, spec, base, style_dir, w - 2 * margin, h - 2 * margin)
+    rule = spec.get("line")  # a short line under the text, such as on the cover
+    extra = rule["gap"] + rule["height"] if rule else 0
+    fnt, lines, size = fit(draw, text, spec, base, style_dir, w - 2 * margin, h - 2 * margin - extra)
     step = round(size * base.get("lineSpacing", 1.2))
-    y = (h - step * len(lines)) // 2
+    y = (h - step * len(lines) - extra) // 2
     for line in lines:
         lw = draw.textlength(line, font=fnt)
         x = {"left": margin, "right": w - margin - lw}.get(base.get("align"), (w - lw) / 2)
         draw.text((round(x), y), line, font=fnt, fill=spec.get("color", base["color"]))
         y += step
+    if rule:
+        x = {"left": margin, "right": w - margin - rule["width"]}.get(base.get("align"), (w - rule["width"]) // 2)
+        y += rule["gap"]
+        draw.rectangle([x, y, x + rule["width"] - 1, y + rule["height"] - 1], fill=rule["color"])
 
     foot_y = h - margin // 2
     num = style.get("number", {})
@@ -102,12 +144,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("slides")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--style", default=str(HERE / "style.json"))
+    ap.add_argument("--style", default=str(REPO / "brand" / "slides.json"))
     args = ap.parse_args()
 
     data = load_json(Path(args.slides))
     style_path = Path(args.style).resolve()
-    style = load_json(style_path)
+    style = with_brand(load_json(style_path), style_path.parent)
     texts = ([data["cover"]] if data.get("cover") else []) + list(data.get("slides", []))
     if not texts:
         sys.exit("No slides given.")

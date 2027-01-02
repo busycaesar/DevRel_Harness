@@ -75,9 +75,9 @@ It's an orchestrator: it runs three steps, combines their scores into the final 
 | Command | What it does |
 |---|---|
 | `/devrel:blog-create-title` | Suggests 5 titles and a closing question for the readers |
-| `/devrel:blog-create-banner` | Writes an image prompt for the blog banner |
+| `/devrel:blog-create-banner` | Designs the blog banner (1000x420) in your [cover style](brand.md#covers) |
 | `/devrel:blog-create-carousel` | Turns the blog into carousel slide text, within the slide limit in `threshold.json` |
-| `/devrel:blog-create-slides` | Draws each slide as an image, from the style in `scripts/slides/style.json`. The same text always gives the same images |
+| `/devrel:blog-create-slides` | Draws each slide as an image, with the colors and fonts of your [brand](brand.md). The same text always gives the same images |
 | `/devrel:orch-blog-create-carousel` | Runs `/devrel:blog-create-carousel`, then `/devrel:blog-create-slides`, writes the caption with `/devrel:blog-create-announcement`, asks for your approval at each step, and posts it through `/devrel:orch-social-create-post` |
 | `/devrel:blog-create-announcement` | Writes a post that announces the blog |
 | `/devrel:orch-blog-create-announcement` | Runs `/devrel:blog-create-announcement`, asks for your approval, then posts it through `/devrel:orch-social-create-post` |
@@ -88,7 +88,7 @@ It's an orchestrator: it runs three steps, combines their scores into the final 
 /devrel:orch-blog-create-announcement https://dev.to/... also Instagram
 ```
 
-`/devrel:orch-blog-create-carousel` posts to Instagram and LinkedIn, as `platforms.json` lists them. The slides start with a cover holding the blog title. To restyle them, edit `scripts/slides/style.json`: background, font, sizes, slide numbers and your handle.
+`/devrel:orch-blog-create-carousel` posts to Instagram and LinkedIn, as `platforms.json` lists them. The slides start with a cover holding the blog title. To restyle them, edit [`brand/brand.json`](brand.md) for the colors, the fonts and your handle, and [`brand/slides.json`](../brand/slides.json) for the sizes and slide numbers.
 
 ```txt
 /devrel:orch-blog-create-carousel conversational https://dev.to/...

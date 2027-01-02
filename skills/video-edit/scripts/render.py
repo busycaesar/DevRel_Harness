@@ -34,7 +34,7 @@ write it by hand. Every key except "words" is optional:
                                         # screen parts then stack the face cam above the screen
   "screen_focus": [0.27, 0.07, 0.46, 0.55],  # short, stacked: the part of the screen to show
   "screen_cam_face_y": 0.38,            # short, stacked: vertical centre of the face in the overlay
-  "layout": {"screen_top": 0.26, "background": "0x0b0d10", "picture_h": 1640,
+  "layout": {"screen_top": 0.26, "picture_h": 1640,  # "background": another color than the brand's
              "caption_bottom": 0.955, "caption_size": 0.032, "caption_chars": 30},  # short
   "caption_breaks": [467.95],           # times where a new caption must start
   "caption_joins": [303.0],             # times of a jump inside one sentence: no new caption
@@ -56,9 +56,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import review_repeats as review
 
-FONT_DIR = os.path.join(HERE, "..", "fonts")
-FONT_FILES = ["Poppins-ExtraBold.ttf", "Poppins-Bold.ttf"]
-FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/"
+FONT_DIR = os.path.join(HERE, "..", "fonts")  # used only without the brand folder, such as when just this skill was copied
+FONT_FILE = "OpenSans-Bold.ttf"
+FONT_URL = "https://raw.githubusercontent.com/googlefonts/opensans/main/fonts/ttf/"
 DEFAULT_FILLERS = ["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "ahh", "hmm"]
 KEEP_REPEATS = {"very", "really", "that", "had", "is", "bye", "no", "yeah", "so", "ha", "go", "knock", "well"}
 RETAKE_CUES = ["let me start over", "let me say that again", "let me try that again", "let me redo that",
@@ -720,17 +720,47 @@ def load_pillow():
 
 
 @functools.lru_cache(maxsize=None)
+def brand():
+    """brand/brand.json from the repo this skill is in, with its folder, or nothing if there is none."""
+    folder = HERE
+    while os.path.dirname(folder) != folder:
+        folder = os.path.dirname(folder)
+        path = os.path.join(folder, "brand", "brand.json")
+        if os.path.exists(path):
+            return {**json.load(open(path, encoding="utf-8")), "dir": os.path.dirname(path)}
+    return {}
+
+
+def caption_color(name, fallback):
+    """A caption color from the brand, as (r, g, b, a)."""
+    value = brand().get("colors", {}).get(name, fallback)
+    return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def short_background(spec):
+    """The color behind a short's picture, as ffmpeg writes it: the edit file's, or else the brand's."""
+    color = brand().get("colors", {}).get("background", "#000000")
+    return spec.get("layout", {}).get("background", color.lower().replace("#", "0x"))
+
+
+@functools.lru_cache(maxsize=None)
 def font(size):
     _, _, ImageFont = load_pillow()
-    path = os.path.join(FONT_DIR, FONT_FILES[0])
+    named = brand().get("fonts", {}).get("heading")
+    if named:
+        path = os.path.join(brand()["dir"], named)
+        if not os.path.exists(path):
+            sys.exit(f"The heading font in brand/brand.json doesn't exist: {path}")
+        return ImageFont.truetype(path, size)
+    path = os.path.join(FONT_DIR, FONT_FILE)
     if not os.path.exists(path):
         os.makedirs(FONT_DIR, exist_ok=True)
         try:  # some skill registries strip binary files; fetch the open-licensed font once
             import urllib.request
-            urllib.request.urlretrieve(FONT_URL + FONT_FILES[0], path)
+            urllib.request.urlretrieve(FONT_URL + FONT_FILE, path)
         except Exception:
             if shutil.which("curl"):
-                subprocess.run(["curl", "-sfL", FONT_URL + FONT_FILES[0], "-o", path], check=False)
+                subprocess.run(["curl", "-sfL", FONT_URL + FONT_FILE, "-o", path], check=False)
     if os.path.exists(path) and os.path.getsize(path) > 10000:
         return ImageFont.truetype(path, size)
     warn("caption font missing; using Pillow's default font")
@@ -745,6 +775,7 @@ def burn_overlays(events, out_w, out_h, length, tmp, caption_bottom=0.955, capti
     f = font(size)
     bottom = out_h * (caption_bottom if vertical else 0.92)  # vertical: below the screen and the face
     stroke = max(2, int(size * 0.08))
+    ink, outline = caption_color("text", "#FFFFFF"), caption_color("background", "#000000")
     Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0)).save(os.path.join(tmp, "cap-blank.png"))
     listing, t = [], 0.0
     for n, (s, e, text) in enumerate(events):
@@ -760,9 +791,9 @@ def burn_overlays(events, out_w, out_h, length, tmp, caption_bottom=0.955, capti
         lh = int(size * 1.22)
         top = bottom - lh * len(lines)
         for i, ln in enumerate(lines):
-            d.text((out_w / 2 + 2, top + i * lh + 3), ln, font=fs, fill=(0, 0, 0, 130), anchor="ma")
-            d.text((out_w / 2, top + i * lh), ln, font=fs, fill=(255, 255, 255, 255), anchor="ma",
-                   stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
+            d.text((out_w / 2 + 2, top + i * lh + 3), ln, font=fs, fill=outline[:3] + (130,), anchor="ma")
+            d.text((out_w / 2, top + i * lh), ln, font=fs, fill=ink, anchor="ma",
+                   stroke_width=stroke, stroke_fill=outline)
         name = f"cap-{n:05d}.png"
         img.save(os.path.join(tmp, name), optimize=True)
         listing.append((name, max(0.04, e - s)))
@@ -811,7 +842,7 @@ def frame_filter(spec, src_w, src_h, zoom, mode="camera", n=0):
         mode = "source"
     if mode == "screen" and spec.get("screen_cam"):  # face cam on top, the screen's focus below
         ow, oh = VERTICAL
-        bg = spec.get("layout", {}).get("background", "0x0b0d10")
+        bg = short_background(spec)
         x, y, w, h = (float(v) for v in spec["screen_cam"])
         fx, fy, fw, fh = (float(v) for v in spec.get("screen_focus", [0, 0, 1, 1]))
         sw, sh_src = int(fw * src_w) // 2 * 2, int(fh * src_h) // 2 * 2
@@ -840,11 +871,11 @@ def frame_filter(spec, src_w, src_h, zoom, mode="camera", n=0):
         lay = spec.get("layout", {})
         fh = int(src_h * ow / src_w) // 2 * 2
         top = int(min(max(float(lay.get("screen_top", 0.26)) * oh, 0), oh - fh)) // 2 * 2
-        bg = lay.get("background", "0x0b0d10")
+        bg = short_background(spec)
         return (f"scale={ow}:{fh}:flags=lanczos,pad={ow}:{oh}:0:{top}:color={bg},setsar=1")
     if mode == "camera":  # short, camera: a crop that fills the top, captions below it
         ow, oh = VERTICAL
-        bg = spec.get("layout", {}).get("background", "0x0b0d10")
+        bg = short_background(spec)
         ph = picture_h(spec)
         ch = int(src_h / zoom) // 2 * 2
         cw = int(ch * ow / ph) // 2 * 2
