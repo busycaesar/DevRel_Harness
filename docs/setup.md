@@ -22,7 +22,17 @@ claude plugin marketplace update devrel && claude plugin update devrel@devrel
 
 The plugin is a copy of what's on GitHub. To change a command, a threshold or a style, edit the repo, push, and update. To turn the plugin off, so its commands and MCP servers don't load, run `claude plugin disable devrel@devrel`.
 
-**Codex and other agents:** copy the folders under [`skills/`](../skills/) into your agent's skills directory, such as `~/.codex/skills/`. Commands are Claude Code only.
+### Codex
+
+Codex runs skills, and it can't use the commands as they are. So [`update_codex.py`](../scripts/update_codex.py) makes a copy of the repo with every command turned into a skill, and installs that. Clone the repo, then run this from its folder, the first time and after every change:
+
+```bash
+python3 scripts/update_codex.py
+```
+
+Restart Codex afterwards. Type `$` and the name, such as `$orch-video-create`, followed by your input. Where these docs say `/devrel:<name>`, use `$<name>`. It uses the files on your computer, so you don't have to push first, but a new file has to be added to git. Never edit the copy in `~/.codex`, since the next update replaces it.
+
+**Other agents:** copy the folders under [`skills/`](../skills/) into your agent's skills directory. The commands work only in Claude Code and Codex.
 
 ## Requirements
 
@@ -56,4 +66,4 @@ Keep tokens out of git. `~/.claude/devrel.env` holds one `NAME=value` per line, 
 
 The video skills find your recordings through [`video-structure.json`](../video-structure.json), at the repo root. Its `root` is the folder that holds one folder per topic, `~/Videos/OBS` by default. On a machine where your videos are elsewhere, set `VIDEO_ROOT` to the folder for that machine only. The folder layout is in [Video](video.md#topic-folders).
 
-**Codex and other agents:** the video skills look for `video-structure.json` in a parent folder of their scripts. If you copied only `skills/`, set `VIDEO_STRUCTURE` to the file's path.
+**Other agents:** the video skills look for `video-structure.json` in a parent folder of their scripts. If you copied only `skills/`, set `VIDEO_STRUCTURE` to the file's path.
