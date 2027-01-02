@@ -37,7 +37,7 @@ Tell me the source, the number of rows, the length, and any transcript repairs. 
 Run step 2 for the target, with my notes and the script:
 
 - **YouTube:** it keeps every row except restarts, retakes, edit cues and repeats. With a script, it also puts the parts in the script's order.
-- **Short:** it makes one short about one subject, and picks its rows itself, within the release's `maxSeconds`. My notes come first: a subject, a row or a line I named is in. Without a subject, it picks the strongest one that no earlier short covers.
+- **Short:** it makes one short about one subject, and picks its rows itself. My notes come first: a subject, a row or a line I named is in. Without a subject, it picks the strongest one that no earlier short covers.
 
 It writes the edit file to the temporary folder. Treat earlier decisions as a draft. Have step 2 check restarts within rows and across joins even when the table is reused.
 
