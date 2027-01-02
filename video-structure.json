@@ -18,7 +18,7 @@
       "files": "{n}.{video}"
     },
     "shared": {
-      "description": "Files several skills use, made once from the raw clips, and the metadata of every video. Times are in raw time",
+      "description": "Files several skills use, made once from the raw clips, the pictures every thumbnail reuses, and the metadata of every video. Times are in raw time",
       "path": "shared",
       "files": {
         "video": "raw.mp4",
@@ -27,7 +27,9 @@
         "table": "table.json",
         "tableText": "table.md",
         "frames": "frames",
-        "verticalThumbnail": "thumbnail-vertical.png",
+        "thumbnailStill": "thumbnail/still.png",
+        "thumbnailCutout": "thumbnail/cutout.png",
+        "thumbnailBackground": "thumbnail/background.png",
         "metadata": "metadata.md"
       }
     },
@@ -40,7 +42,7 @@
       "description": "Shorts, numbered in order",
       "path": "shorts/{n}",
       "type": "release",
-      "thumbnail": "vertical version of the YouTube thumbnail, with the same text and images"
+      "thumbnail": "vertical, with this short's own title, and the same person and background as the topic's other thumbnails"
     }
   }
 }

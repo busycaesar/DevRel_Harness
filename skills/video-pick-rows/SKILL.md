@@ -62,11 +62,11 @@ If the recording already follows the script, leave out `order`. Otherwise write 
 
 ## Shorts: plan the set first
 
-When the person asks for several shorts, or for shorts without saying how many, plan the set before picking any rows:
+`/devrel:orch-video-create` makes one short per run, so skip this section when it runs this. On your own, when the person asks for several shorts, or for shorts without saying how many, plan the set before picking any rows:
 
 - Find the sections, as below, and their lengths at the chosen speed.
 - Propose the set: for each short, its topic, the rows it would use and its length. Each short stands on its own, stays under the limit, and doesn't repeat another short's rows. With no count given, suggest one from the topics and their lengths, and say why.
-- On your own, wait for their approval of the set. Then pick the rows of each short in turn, as below. Each short gets its own decisions and edit file.
+- Wait for their approval of the set. Then pick the rows of each short in turn, as below. Each short gets its own decisions and edit file.
 
 ## Picking a short's rows: suggest, then the person picks
 

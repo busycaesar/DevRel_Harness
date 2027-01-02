@@ -4,8 +4,8 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 
 | Skill or command | What it does |
 |---|---|
-| `/devrel:orch-video-create` | Runs the whole edit for a topic: a YouTube video, or one or more shorts from the raw clips or the YouTube video |
-| `/devrel:orch-video-create-thumbnail` | Makes the YouTube and vertical thumbnails: shows you up to `thumbnail.stillChoices` stills (in `threshold.json`), you pick one, and it designs both |
+| `/devrel:orch-video-create` | Makes one video for a topic, a YouTube video or a short, from the raw clips or the YouTube video, then its thumbnail |
+| `/devrel:orch-video-create-thumbnail` | Makes the thumbnail of one video. You pick a still of you once per topic, and later thumbnails reuse it with a new title |
 | [`video-create-table`](../skills/video-create-table/) | Step 1: transcribes a video and builds a numbered table of its sentences, or converts that table for the YouTube video |
 | [`video-pick-rows`](../skills/video-pick-rows/) | Step 2: decides which rows stay, and writes the edit file |
 | `/devrel:video-review-plan` | Reviews the edit plan before it's rendered: leftover retakes, broken flow, lost content, and on-screen navigation that was cut |
@@ -14,7 +14,10 @@ Skills that turn raw recordings into a YouTube video, shorts and thumbnails. The
 | [`video-pick-frame`](../skills/video-pick-frame/) | Exports real stills of the speaker for a thumbnail |
 | [`video-create-thumbnail`](../skills/video-create-thumbnail/) | Designs a finished thumbnail from a still you supply |
 | `/devrel:video-publish-youtube` | Publishes a short or a small video to YouTube, or prepares the manual upload of a big one |
+| `/devrel:video-pick-shorts` | Suggests which shorts to make from the video, with their times, lengths and hooks |
 | `/devrel:video-create-metadata` | Suggests titles and a 1-2 line description, from what the video says, lists the links it promises, and saves it all in `shared/` |
+| `/devrel:orch-video-create-announcement` | Writes a post announcing the video or a short, asks for your approval, then posts it through `/devrel:orch-social-create-post` |
+| `/devrel:video-create-announcement` | Its first step: writes the post, from the metadata and the captions |
 
 ## Topic folders
 
@@ -28,14 +31,14 @@ Each video topic, such as `harness` or `desk-setup`, has its own folder. The who
 │   ├── transcript.json, transcript.txt
 │   ├── table.json, table.md
 │   ├── frames/         a still for every row
-│   ├── thumbnail-vertical.png   the vertical thumbnail, for every short
+│   ├── thumbnail/      the still, your cutout and the background that every thumbnail reuses
 │   └── metadata.md     the suggested titles, descriptions and links, for every video
 ├── youtube/        a release
 └── shorts/
     └── 1/, 2/ ...  a release each
 ```
 
-A **release** is one finished video: `video.mp4`, `thumbnail.<image>`, and the files that made it, `edit.json`, `captions.srt` and `manifest.json`. A short's thumbnail is the vertical version of the YouTube one, with the same text and images. Shorts are limited to `shorts.maxSeconds` in [`threshold.json`](../threshold.json).
+A **release** is one finished video: `video.mp4`, `thumbnail.<image>`, and the files that made it, `edit.json`, `captions.srt` and `manifest.json`. Every video has its own thumbnail, with its own title, and the same photo and background as the topic's others. Shorts are limited to `shorts.maxSeconds` in [`threshold.json`](../threshold.json).
 
 No skill writes a folder or file name itself. They all ask `video_project.py` for paths, so to change the layout, edit `video-structure.json` and nothing else. Its `root` is where your videos are, `~/Videos/OBS` by default; set `VIDEO_ROOT` to use another folder on one machine.
 
@@ -55,12 +58,12 @@ Use `.` instead of a name for the topic folder you are in. Topic names match loo
 /devrel:orch-video-create youtube
 /devrel:orch-video-create youtube https://www.notion.so/my-script
 /devrel:orch-video-create short make it about the guards
-/devrel:orch-video-create short --from youtube 3
+/devrel:orch-video-create short --from youtube how to pick the rank
 ```
 
 Start the session in the topic's folder, such as `harness/`. The command works on that folder, so it never asks for the topic.
 
-The source is the raw clips unless you say `--from youtube`. For shorts, you can give how many you want; without a number, it suggests one from the topics and their lengths.
+The source is the raw clips unless you say `--from youtube`. Each run makes one video, so run it once per short, with what it's about. Without a subject, it picks the strongest one you haven't made a short about.
 
 For a YouTube video, you can also give the Notion link of your script. You don't have to follow it word for word, or record it in order: it's matched by meaning, and whole sections move to where the script has them. Record the intro and the conclusion first and the main part last, and the video still plays intro, main part, conclusion. Nothing is cut because of the script, and anything you said that isn't in it stays after what you said just before. The report shows the new order, and any script section you didn't record. The page has to be shared with your Notion integration, as in [Setup](setup.md). Shorts don't use the script.
 
@@ -75,6 +78,8 @@ For a YouTube video, you can also give the Notion link of your script. You don't
 Steps 1 and 3 are mechanical, so they repeat exactly: the same video always gives the same table, and the same video and edit file always give the same output, byte for byte. Every decision lives in the edit file. To change a video, change its edit file and render again.
 
 Before rendering, `/devrel:orch-video-create` has [the plan reviewed](#review-the-plan), and posts a summary. It never waits for your OK: it decides, goes on to the saved video, and reports what it decided. If you want a change, ask for it. After rendering, it has [the result reviewed](#review-the-finished-video), sends any problem back to step 2, and renders again.
+
+Once the video is saved, it makes [its thumbnail](#make-the-thumbnail). The first time in a topic, that's the one thing it asks you: which still of you to use.
 
 ### Step 1: the table
 
@@ -92,7 +97,7 @@ When Whisper repeats a word in a loop, which it rarely does, the loop is removed
 ### Step 2: the decisions
 
 - **YouTube:** every row stays except restarts, retakes, spoken edit cues ("cut that") and repeated explanations, each with its reason. On-screen demos are protected from being shortened as pauses, but silent waits, such as an install or a training run, are trimmed to `youtube.maxWaitSeconds` in `threshold.json`. The sections become the YouTube chapters. With a script, parts recorded out of order are moved into its order.
-- **Shorts:** for several, it first plans the set. It picks the rows of each short itself, within the shorts limit, and follows any notes you gave. Run `video-pick-rows` on its own to pick the rows yourself. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
+- **Shorts:** it picks the rows itself, within the shorts limit, and follows any notes you gave. Run `video-pick-rows` on its own to pick the rows yourself. For the vertical layout, it measures the webcam overlay, the part of the screen to show, and the camera crop.
 
 The decisions go through `make_edit.py`, which writes the edit file: the kept rows, the time ranges they make, every transcript word, and the render settings. Its format is at the top of [`make_edit.py`](../skills/video-edit/scripts/make_edit.py).
 
@@ -175,24 +180,36 @@ The save step checks that the final review belongs to this export and that every
 
 With `--from youtube`, step 1 doesn't transcribe again. It converts the shared table to the YouTube video's time, using the YouTube video's `manifest.json`, and steps 2 and 3 work on the YouTube video.
 
-For several shorts, step 2 first plans the set: each short's topic, rows and length, within the shorts limit each and without repeating each other. Then it picks each short's rows in turn. They're rendered one at a time and saved as the next shorts, such as `shorts/1`, `shorts/2` and `shorts/3`. After each render, the short is [reviewed](#review-the-finished-video) before it's saved.
+A short is saved as the next one, such as `shorts/3`, after it's [reviewed](#review-the-finished-video). To make several, run the command once for each. [`/devrel:video-pick-shorts`](#get-ideas-for-shorts) gives you the command for each one.
 
-## Make the thumbnails
+## Get ideas for shorts
+
+```txt
+/devrel:video-pick-shorts
+/devrel:video-pick-shorts 3 nothing about setup
+```
+
+Start the session in the topic's folder. The command reads the finished YouTube video's captions and suggests the shorts worth making, strongest first: the topic, the times, the expected length, the hook and why it works. It skips setup steps, anything private on screen and shorts you've already made. It only suggests, and ends with the `/devrel:orch-video-create` command for each one.
+
+## Make the thumbnail
 
 ```txt
 /devrel:orch-video-create-thumbnail
-/devrel:orch-video-create-thumbnail "Desk Setup" youtube
+/devrel:orch-video-create-thumbnail short 2 "Pick the Rank"
+/devrel:orch-video-create-thumbnail new photo
 ```
 
-Start the session in the topic's folder. The command runs the two skills below:
+`/devrel:orch-video-create` runs this for every video it saves. You can also run it yourself, from the topic's folder, for the YouTube video or the short you name. The YouTube thumbnail is landscape, and a short's is vertical.
 
-1. `video-pick-frame` picks stills of you from different moments, up to `thumbnail.stillChoices` in `threshold.json`.
-2. You pick one, and the words on the thumbnail if you didn't give any. The suggestions are short versions of the video's title, from `shared/metadata.md`.
-3. `video-create-thumbnail` makes the YouTube and the vertical version from it, and saves them once you approve.
+| | The first time in a topic | After that |
+|---|---|---|
+| **Your photo** | It shows you up to `thumbnail.stillChoices` stills (in `threshold.json`), and you pick one | The same still and cutout |
+| **The background** | It picks a frame that shows the core subject of the whole topic | The same frame |
+| **The title** | Written for that video | Written for that video |
 
-If there is no metadata for the video yet, it offers to run [`/devrel:video-create-metadata`](#write-the-title-and-description) first. You can say no, and it suggests words from what the video covers.
+The still, the cutout and the background are saved in `shared/thumbnail/`. Say `new photo` or `new background`, or give an image, to replace them. Thumbnails you already have don't change.
 
-The background comes from the video unless you give an image. Add `youtube` or `short` to make only that version. The vertical one is saved in `shared/`, and copied to every short that has no thumbnail yet.
+Run by `/devrel:orch-video-create`, it picks the title and saves the thumbnail without asking, and an old thumbnail goes to the release's `previous/` folder. Run on its own, it suggests 2-3 titles, offers to run [`/devrel:video-create-metadata`](#write-the-title-and-description) first if the video has none, and asks before it saves.
 
 ## Pick a thumbnail frame
 
@@ -204,10 +221,10 @@ The background comes from the video unless you give an image. Add `youtube` or `
 
 **Ask:** "Use $video-create-thumbnail to design a thumbnail for the harness video using the portrait frame I attached."
 
-`video-create-thumbnail` needs the portrait still you choose. It doesn't pick one itself. It builds:
+`video-create-thumbnail` uses the still you give it, or else the topic's saved one. It doesn't pick one itself. The look comes from [`brand-create-cover`](brand.md#covers). It builds:
 
 - **Landscape (1920x1080):** the title over a softly blurred topic image on the left, and you cut out on the right with a tight white glow.
-- **Short (1080x1920):** the vertical version, reusing the same portrait, title and topic image.
+- **Short (1080x1920):** the title and the topic image at the top, and you at the bottom.
 
 It never regenerates or reshapes your face. It saves the finished PNG as the release's thumbnail.
 
@@ -230,3 +247,14 @@ Start the session in the topic's folder. The command reads the captions of the Y
 Start the session in the topic's folder. The command checks the video, prepares the title, the description and the chapters, and shows you a preview before anything goes out.
 
 The posting service, Buffer, takes files up to 100 MB and 15 minutes, so shorts usually go up through it. Most full videos are bigger. For those, the command uploads nothing: it gives you the title, description, thumbnail and captions, in the order YouTube Studio asks for them. Buffer can't set a thumbnail or captions either, so add those in YouTube Studio.
+
+## Announce the video
+
+```txt
+/devrel:orch-video-create-announcement https://youtu.be/...
+/devrel:orch-video-create-announcement short 1 also Instagram
+```
+
+Start the session in the topic's folder, once the video is live. The command writes the post from `shared/metadata.md` and the captions, and asks you to approve it. Then `/devrel:orch-social-create-post` asks which names to tag and shows a preview before anything goes out. A short is posted as the video itself. For the YouTube video, the post has its link, and you can add the thumbnail.
+
+It posts to the platforms listed for it in [`platforms.json`](../platforms.json): LinkedIn and X. Add "also Instagram" to post there too. To only get the text, run `/devrel:video-create-announcement`.
