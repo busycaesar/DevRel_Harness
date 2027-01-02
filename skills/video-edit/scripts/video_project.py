@@ -161,9 +161,9 @@ def folder_paths(topic: Path, key: str, spec: dict, types: dict) -> dict:
         folder = Path(out["dir"])
         out["files"] = [str(p) for p in sorted(folder.iterdir(), key=number_key)
                         if p.suffix.lower() in exts and (stem != "{n}" or p.stem.isdigit())] if folder.is_dir() else []
-    max_seconds = thresholds().get(key, {}).get("maxSeconds")
-    if max_seconds:
-        out["maxSeconds"] = max_seconds
+    for name in ("maxSeconds", "speed"):
+        if thresholds().get(key, {}).get(name):
+            out[name] = thresholds()[key][name]
     return out
 
 
@@ -184,10 +184,10 @@ def release(name: str, which: str, number: str | None) -> dict:
     if which in ("short", "shorts"):
         shorts = info["shorts"]
         if number in (None, "next"):
-            return shorts["next"] | {"maxSeconds": shorts.get("maxSeconds")}
+            return shorts["next"] | {"maxSeconds": shorts.get("maxSeconds"), "speed": shorts.get("speed")}
         for item in shorts["items"]:
             if item["number"] == int(number):
-                return item | {"maxSeconds": shorts.get("maxSeconds")}
+                return item | {"maxSeconds": shorts.get("maxSeconds"), "speed": shorts.get("speed")}
         sys.exit(f"Short {number} does not exist; the next one is {shorts['next']['number']}")
     sys.exit(f"Unknown release: {which} (youtube or short)")
 

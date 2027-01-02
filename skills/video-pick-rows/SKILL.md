@@ -64,7 +64,7 @@ If the recording already follows the script, leave out `order`. Otherwise write 
 
 `/devrel:orch-video-create` makes one short per run, so skip this section when it runs this. On your own, when the person asks for several shorts, or for shorts without saying how many, plan the set before picking any rows:
 
-- Find the sections, as below, and their lengths at the chosen speed.
+- Find the sections, as below, and their lengths at the release's `speed`.
 - Propose the set: for each short, its topic, the rows it would use and its length. Each short stands on its own, stays under the limit, and doesn't repeat another short's rows. With no count given, suggest one from the topics and their lengths, and say why.
 - Wait for their approval of the set. Then pick the rows of each short in turn, as below. Each short gets its own decisions and edit file.
 
@@ -72,7 +72,7 @@ If the recording already follows the script, leave out `order`. Otherwise write 
 
 1. **Find the sections** as above, and give each row a role: `Intro` when it introduces its topic, `Detail` when it adds more, plus `Intro (video)` for the opening, `Outro` for the sign-off and `Restart` for a restart.
 2. **Show the table** in your reply: every row's number, time, words, length and role. Point out any row that something on screen contradicts.
-3. **Suggest a set of rows** with its length at the chosen speed (1.0 to 1.25, default 1.25). Cover the points that matter, keep the statement and its main reason for each, introduce each section with the speaker's own intro line, keep the source order, and finish every thought. Name everything you left out.
+3. **Suggest a set of rows** with its length at the release's `speed`, which comes from `threshold.json`. Use another speed, from 1.0 to 1.25, only when the person asks for it. Cover the points that matter, keep the statement and its main reason for each, introduce each section with the speaker's own intro line, keep the source order, and finish every thought. Name everything you left out.
 4. **Apply their picks exactly.** They answer with row numbers, words to keep from a row, or topics ("only the intros of topics 1, 3 and 7"). Rows they don't list are out. If a reply could mean keep or cut, say how you read it. When a kept line ends in a dangling clause ("which I use as", "because I have"), offer to drop it with a phrase.
 5. **Check the length.** The limit is the release's `maxSeconds`, which comes from `threshold.json`. Over it, say so, name the biggest parts, and suggest what to drop. Repeat until they approve.
 6. **Read it in isolation.** Write the picked rows out as one passage and read it as someone who only hears this short: is anything left hanging, does every "this" or "then" refer to something they heard or can see, does it repeat a claim the video corrects? Show the gaps with the rows that would fix them. Don't change their picks yourself.
@@ -102,7 +102,7 @@ Write `decisions.json` in a fresh temporary folder (format at the top of `SCRIPT
 
 With a script and parts to move, add the order, such as `"order": [[1, 11], [40, 90], [12, 39]]`, to play rows 40 to 90 before rows 12 to 39. It needs `"rows": "all"`.
 
-For a short, `rows` is the list of picked row numbers in story order, and `render` holds `speed` and the layout. Fix misheard names with `replace`. Then make the edit file:
+For a short, `rows` is the list of picked row numbers in story order, and `render` holds the layout. Leave `speed` out: the script fills in the one from `threshold.json`. Write it only when the person asked for another. Fix misheard names with `replace`. Then make the edit file:
 
 ```bash
 python3 SCRIPTS/make_edit.py --table TABLE_JSON --transcript TRANSCRIPT_JSON --decisions DECISIONS --format youtube --out TMP/edit.json

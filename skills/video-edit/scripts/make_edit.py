@@ -14,7 +14,8 @@ Mechanical: the same inputs always give the same edit file. All the judgment is 
   "sections": [[1, "Intro"], [12, "How it works"]],  # the row where each section starts
   "order": [[1, 11], [40, 90], [12, 39]],  # youtube: play these blocks of rows [first, last] in this
                                  # order, when it was recorded in another; every kept row in one block
-  "render": {"speed": 1.25, "replace": {"cloud": "Claude"}, ...}   # any render.py key
+  "render": {"replace": {"cloud": "Claude"}, ...}   # any render.py key; "speed" only when the
+                                 # person asked for another one than shorts.speed in threshold.json
 }
 
 The edit file gets: the kept rows, the "ranges" they make, every transcript word (so it needs
@@ -23,7 +24,10 @@ only when it differs from the recording), "caption_breaks" at each section
 start (short), "screen" from the table's view column (short, unless "render" gives one), and
 "max_seconds". It prints each kept row with its length, and the total. Standard library only.
 """
-import argparse, json, re, sys
+import argparse, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import video_project
 
 
 def clean(s):
@@ -72,6 +76,17 @@ def story_blocks(order, kept):
     return blocks
 
 
+def short_speed():
+    """shorts.speed from threshold.json, so a short never depends on step 2 to write it."""
+    try:
+        speed = video_project.thresholds().get("shorts", {}).get("speed")
+    except SystemExit:  # only this skill was copied, without the repo's settings
+        speed = None
+    if not speed:
+        print("warning: no shorts.speed in threshold.json; the short plays at 1x", file=sys.stderr)
+    return speed or 1.0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Make the edit file from step 2's decisions.")
     ap.add_argument("--table", required=True)
@@ -86,6 +101,8 @@ def main():
     d = json.load(open(a.decisions, encoding="utf-8"))
     rows = {r["n"]: r for r in table["rows"]}
     render = dict(d.get("render", {}))
+    if a.format == "short" and not render.get("speed"):
+        render["speed"] = short_speed()
     speed = float(render.get("speed", 1.0))
 
     if d.get("rows", "all") == "all":

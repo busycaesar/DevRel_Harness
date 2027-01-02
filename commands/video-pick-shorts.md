@@ -26,7 +26,7 @@ A good short:
 - **Makes one point,** and makes sense to someone who hasn't seen the video. Nothing in it leans on "as I said" or on something shown earlier, unless that part can be added.
 - **Opens with a hook,** a result, a surprise, a question or a common mistake, in its first sentence or two.
 - **Pays off:** it ends on an answer or a result, not halfway.
-- **Fits the limit,** `shorts.maxSeconds`. Work out the length from the times of the sentences you would keep, not of the whole section. It can join parts from different places, such as a before and an after.
+- **Fits the limit,** `shorts.maxSeconds`. Work out the length from the times of the sentences you would keep, not of the whole section, divided by `shorts.speed`. Both are in `${CLAUDE_PLUGIN_ROOT}/threshold.json`. It can join parts from different places, such as a before and an after.
 - **Shows something worth watching.** For a part that depends on the screen, look at frames from the video to check it's readable when cropped to vertical.
 
 Leave out setup steps, sign-ups and installs, which only help someone following the full video, and any part where a password, key or other private thing is on screen. Don't suggest two shorts that make the same point. Never fill the list with weak ones: if I asked for more than there are, give fewer and say why.

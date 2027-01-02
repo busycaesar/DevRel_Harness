@@ -38,7 +38,7 @@ Each video topic, such as `harness` or `desk-setup`, has its own folder. The who
     └── 1/, 2/ ...  a release each
 ```
 
-A **release** is one finished video: `video.mp4`, `thumbnail.<image>`, and the files that made it, `edit.json`, `captions.srt` and `manifest.json`. Every video has its own thumbnail, with its own title, and the same photo and background as the topic's others. Shorts are limited to `shorts.maxSeconds` in [`threshold.json`](../threshold.json).
+A **release** is one finished video: `video.mp4`, `thumbnail.<image>`, and the files that made it, `edit.json`, `captions.srt` and `manifest.json`. Every video has its own thumbnail, with its own title, and the same photo and background as the topic's others. Shorts are limited to `shorts.maxSeconds` and play at `shorts.speed`, both in [`threshold.json`](../threshold.json).
 
 No skill writes a folder or file name itself. They all ask `video_project.py` for paths, so to change the layout, edit `video-structure.json` and nothing else. Its `root` is where your videos are, `~/Videos/OBS` by default; set `VIDEO_ROOT` to use another folder on one machine.
 
