@@ -36,5 +36,15 @@
     "onRequest": [
       "Instagram"
     ]
+  },
+  "orch-video-create-announcement": {
+    "description": "The post announcing a video or a short",
+    "platforms": [
+      "LinkedIn",
+      "X"
+    ],
+    "onRequest": [
+      "Instagram"
+    ]
   }
 }

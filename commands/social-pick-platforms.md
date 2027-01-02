@@ -1,5 +1,5 @@
 ---
-description: "Step of /devrel:orch-blog-create-announcement, /devrel:orch-blog-create-carousel, /devrel:orch-talk-create-announcement and /devrel:orch-talk-create-gratitude: picks the platforms for an approved post and asks for an optional photo"
+description: "Step of /devrel:orch-blog-create-announcement, /devrel:orch-blog-create-carousel, /devrel:orch-talk-create-announcement, /devrel:orch-talk-create-gratitude and /devrel:orch-video-create-announcement: picks the platforms for an approved post and asks for an optional photo"
 argument-hint: "[orchestrator name] [what I asked for, such as \"also Instagram\"]"
 disable-model-invocation: true
 ---
